@@ -2750,8 +2750,11 @@ if (typeof window !== 'undefined') {
         // 2. Fallback Subsonic /rest/search3.view (permanente, sem expiração de JWT)
         if (normalized.length === 0 && server.credential) {
           try {
-            const qTerm = cfg.searchTerm ? encodeURIComponent(cfg.searchTerm) : '%20';
-            const res = await fetch(`${baseUrl}/rest/search3.view?query=${qTerm}&songCount=10000&albumCount=0&artistCount=0&${server.credential}&v=1.13.0&c=Feishin&f=json`);
+            const qTerm = cfg.searchTerm ? encodeURIComponent(cfg.searchTerm) : '';
+            const sig = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+              ? AbortSignal.timeout(15000)
+              : undefined;
+            const res = await fetch(`${baseUrl}/rest/search3.view?query=${qTerm}&songCount=10000&albumCount=0&artistCount=0&${server.credential}&v=1.13.0&c=Feishin&f=json`, sig ? { signal: sig } : undefined);
             if (res.ok) {
               const data = await res.json();
               const songs = data?.['subsonic-response']?.searchResult3?.song || [];
