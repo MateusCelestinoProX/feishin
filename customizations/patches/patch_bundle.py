@@ -75,7 +75,15 @@ def patch_bundle(file_path):
         (':t=>AWe(t,["visualizerReturnToPlayer"]),version:5})),W0=',
          ':t=>AWe(t,["visualizerReturnToPlayer"]),version:5})),_fs_init=(typeof window!=="undefined"&&(window.__FEISHIN_FS_STORE__=Xi)),W0='),
         (':t=>AWe(t,["visualizerReturnToPlayer"]),version:5})),(typeof window!=="undefined"&&(window.__FEISHIN_FS_STORE__=Xi)),W0=',
-         ':t=>AWe(t,["visualizerReturnToPlayer"]),version:5})),_fs_init=(typeof window!=="undefined"&&(window.__FEISHIN_FS_STORE__=Xi)),W0=')
+         ':t=>AWe(t,["visualizerReturnToPlayer"]),version:5})),_fs_init=(typeof window!=="undefined"&&(window.__FEISHIN_FS_STORE__=Xi)),W0='),
+        ('const Oa=new RWe;',
+         'const Oa=new RWe;typeof window!=="undefined"&&(window.__FEISHIN_EVENT_EMITTER__=Oa);'),
+        (',Ui=qm()(',
+         ',Ui=(typeof window!=="undefined"?function(s){window.__FEISHIN_TIME_STORE__=s;return s}:function(s){return s})(qm()('),
+        ('{name:"player-timestamp",storage:dnt,version:1})),BH=',
+         '{name:"player-timestamp",storage:dnt,version:1}))),BH='),
+        (',Ro=new qTe({defaultOptions:a2t,queryCache:t2t}),',
+         ',Ro=new qTe({defaultOptions:a2t,queryCache:t2t}),_qc_init=(typeof window!=="undefined"&&(window.__FEISHIN_QUERY_CLIENT__=Ro)),')
     ]
 
     for old, new in replacements_tray_stores:
@@ -215,8 +223,16 @@ def patch_bundle(file_path):
         ('.findIndex(L=>L.id===A);const R=(v==null?void 0:v.playType)||Gt.NOW,E=!1;let T;if(R===Gt.NEXT||R===Gt.LAST||R===Gt.NEXT_SHUFFLE||R===Gt.LAST_SHUFFLE)T=[g];',
          '.findIndex(L=>L.id===A);const R=(v==null?void 0:v.playType)||Gt.NOW,isP=b===he.PLAYLIST_SONG||(window.location.hash||"").startsWith("#/playlist"),isNextOrLast=R===Gt.NEXT||R===Gt.LAST||R===Gt.NEXT_SHUFFLE||R===Gt.LAST_SHUFFLE;let T;if(isNextOrLast){window.__FEISHIN_HAS_ENQUEUED_ITEMS__=!0;T=[g];}else if(isP&&_.length>0&&C!==-1){window.__FEISHIN_HAS_ENQUEUED_ITEMS__=!1;T=_;o.current.addToQueueByData(T,R,g.id);return;}else{window.__FEISHIN_HAS_ENQUEUED_ITEMS__=!1;T=[g];if(_.length>0&&C!==-1){window.__FEISHIN_ACTIVE_COLLECTION__={items:_,currentIndex:C,isShuffle:!1};}}if(!T||T.length===0)T=[g];o.current.addToQueueByData(T,R,g.id);return}if(b===he.QUEUE_SONG){const S=g;S._uniqueId'),
 
-        ('.findIndex(L=>L.id===A);const R=(v==null?void 0:v.playType)||Gt.NOW,E=(v==null?void 0:v.singleSongOnly)===!0;let T;if(E||R===Gt.NEXT||R===Gt.LAST||R===Gt.NEXT_SHUFFLE||R===Gt.LAST_SHUFFLE||_.length===0||C===-1)T=[g];else{const M=Math.max(0,C-50),F=Math.min(_.length,C+50+1);T=_.slice(M,F)}if(!T||T.length===0)T=[g];o.current.addToQueueByData(T,R,g.id);return}',
-         '.findIndex(L=>L.id===A);const R=(v==null?void 0:v.playType)||Gt.NOW,isP=b===he.PLAYLIST_SONG||(window.location.hash||"").startsWith("#/playlist"),isNextOrLast=R===Gt.NEXT||R===Gt.LAST||R===Gt.NEXT_SHUFFLE||R===Gt.LAST_SHUFFLE;let T;if(isNextOrLast){window.__FEISHIN_HAS_ENQUEUED_ITEMS__=!0;T=[g];}else if(isP&&_.length>0&&C!==-1){window.__FEISHIN_HAS_ENQUEUED_ITEMS__=!1;T=_;o.current.addToQueueByData(T,R,g.id);return;}else{window.__FEISHIN_HAS_ENQUEUED_ITEMS__=!1;T=[g];if(_.length>0&&C!==-1){window.__FEISHIN_ACTIVE_COLLECTION__={items:_,currentIndex:C,isShuffle:!1};}}if(!T||T.length===0)T=[g];o.current.addToQueueByData(T,R,g.id);return}')
+        ('.findIndex(L=>L.id===A);if(C===-1)return;const R=(v==null?void 0:v.playType)||Gt.NOW,E=(v==null?void 0:v.singleSongOnly)===!0;let T;if(E||R===Gt.NEXT||R===Gt.LAST||R===Gt.NEXT_SHUFFLE||R===Gt.LAST_SHUFFLE)T=[g];else{const M=Math.max(0,C-50),F=Math.min(_.length,C+50+1);T=_.slice(M,F)}if(T.length===0)return;o.current.addToQueueByData(T,R,g.id);return}',
+         '.findIndex(L=>L.id===A);if(C===-1)return;const R=(v==null?void 0:v.playType)||Gt.NOW,isP=b===he.PLAYLIST_SONG||(window.location.hash||"").startsWith("#/playlist"),isNextOrLast=R===Gt.NEXT||R===Gt.LAST||R===Gt.NEXT_SHUFFLE||R===Gt.LAST_SHUFFLE;let T;if(isNextOrLast){window.__FEISHIN_HAS_ENQUEUED_ITEMS__=!0;T=[g]}else if(isP&&_.length>0){window.__FEISHIN_HAS_ENQUEUED_ITEMS__=!1;T=_}else{window.__FEISHIN_HAS_ENQUEUED_ITEMS__=!1;T=[g];if(_.length>0){window.__FEISHIN_ACTIVE_COLLECTION__={items:_,currentIndex:C,isShuffle:!1}}}if(T.length===0)return;o.current.addToQueueByData(T,R,g.id);return}'),
+
+        # 9.3 DL (calculateNextSong): Delega próximo item para __FEISHIN_PEEK_NEXT_SONG__ no Modo Livre / transição da Fila -> Livre
+        ('function DL(t,e,a){if(e.length!==0)return a===Hn.ONE?e[t]:a===Hn.ALL&&t===e.length-1?e[0]:e[t+1]}',
+         'function DL(t,e,a){if(e.length!==0){if(a===Hn.ONE)return e[t];if(t<e.length-1)return e[t+1];if(typeof window!=="undefined"&&typeof window.__FEISHIN_PEEK_NEXT_SONG__==="function"){const p=window.__FEISHIN_PEEK_NEXT_SONG__(t,e,a);if(p)return p}return a===Hn.ALL?e[0]:void 0}}'),
+
+        # 9.4 PlayQueue UI: Filtra exibição da fila via __FEISHIN_GET_DISPLAY_QUEUE__
+        ('const Z=()=>{const ie=d()||{items:[]};b(ie.items),_([])}',
+         'const Z=()=>{const raw=d()||{items:[]},ie=typeof window!=="undefined"&&typeof window.__FEISHIN_GET_DISPLAY_QUEUE__==="function"?window.__FEISHIN_GET_DISPLAY_QUEUE__(raw):raw;b(ie.items),_([])}')
     ]
 
     for old, new in replacements_queue_playback:

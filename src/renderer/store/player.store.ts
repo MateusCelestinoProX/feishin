@@ -121,18 +121,31 @@ export function calculateNextSong(
     if (repeat === PlayerRepeat.ONE) {
         // When repeating one, next song is the same as current
         return queueItems[currentIndex];
-    } else if (repeat === PlayerRepeat.ALL) {
-        // When repeating all, next song wraps to first if at the end
-        const isLastTrack = currentIndex === queueItems.length - 1;
-        if (isLastTrack) {
-            return queueItems[0];
-        } else {
-            return queueItems[currentIndex + 1];
-        }
-    } else {
-        // When repeat is none, next song is undefined if at the end
+    }
+
+    if (currentIndex < queueItems.length - 1) {
         return queueItems[currentIndex + 1];
     }
+
+    if (
+        typeof window !== 'undefined' &&
+        typeof (window as any).__FEISHIN_PEEK_NEXT_SONG__ === 'function'
+    ) {
+        const engineNext = (window as any).__FEISHIN_PEEK_NEXT_SONG__(
+            currentIndex,
+            queueItems,
+            repeat,
+        );
+        if (engineNext) {
+            return engineNext;
+        }
+    }
+
+    if (repeat === PlayerRepeat.ALL) {
+        return queueItems[0];
+    }
+
+    return undefined;
 }
 
 export function getDualPlayerSongs(
@@ -1847,6 +1860,11 @@ export const usePlayerStoreBase = createWithEqualityFn<PlayerState>()(
 );
 
 export const usePlayerStore = createSelectors(usePlayerStoreBase);
+
+if (typeof window !== 'undefined') {
+    (window as any).__FEISHIN_PLAYER_STORE__ = usePlayerStoreBase;
+    (window as any).__FEISHIN_TIME_STORE__ = useTimestampStoreBase;
+}
 
 export const usePlayerActions = () => {
     const actions = usePlayerStoreBase(

@@ -1595,11 +1595,15 @@ if (typeof window !== 'undefined') {
       if (!store) return;
       try {
         const q = store.getQueue();
-        const items = Array.isArray(q) ? q : (q && q.items ? q.items : []);
+        const rawItems = Array.isArray(q) ? q : (q && q.items ? q.items : []);
+        const displayQ = typeof window.__FEISHIN_GET_DISPLAY_QUEUE__ === "function"
+          ? window.__FEISHIN_GET_DISPLAY_QUEUE__({ items: rawItems })
+          : { items: rawItems };
+        const items = Array.isArray(displayQ?.items) ? displayQ.items : rawItems;
         
         // Find current song by index or method
         const currentIndex = (store.player && typeof store.player.index === "number") ? store.player.index : -1;
-        const current = (currentIndex >= 0 && currentIndex < items.length) ? items[currentIndex] : (store.getCurrentSong?.() || (items.length > 0 ? items[0] : null));
+        const current = store.getCurrentSong?.() || ((currentIndex >= 0 && currentIndex < rawItems.length) ? rawItems[currentIndex] : (rawItems.length > 0 ? rawItems[0] : null));
         
         // Elapsed & Duration
         const timeStore = window.__FEISHIN_TIME_STORE__;
@@ -1665,7 +1669,18 @@ if (typeof window !== 'undefined') {
           break;
         case "play-index":
           if (payload && typeof payload.index === "number") {
-            store.mediaPlayByIndex?.(payload.index);
+            const q = store.getQueue();
+            const rawItems = Array.isArray(q) ? q : (q && q.items ? q.items : []);
+            const displayQ = typeof window.__FEISHIN_GET_DISPLAY_QUEUE__ === "function"
+              ? window.__FEISHIN_GET_DISPLAY_QUEUE__({ items: rawItems })
+              : { items: rawItems };
+            const dItems = Array.isArray(displayQ?.items) ? displayQ.items : rawItems;
+            const target = dItems[payload.index];
+            if (target?._uniqueId && typeof store.mediaPlay === "function") {
+              store.mediaPlay(target._uniqueId);
+            } else {
+              store.mediaPlayByIndex?.(payload.index);
+            }
           }
           break;
       }
@@ -2358,11 +2373,14 @@ if (typeof window !== 'undefined') {
   }
 
   // ==========================================================================
-  // 14. SISTEMA DE FILAS UNITÁRIO INTELIGENTE (MAC E ANDROID)
-  // A plataforma abre zerada na home. O slot da fila só conterá músicas
-  // caso o usuário esteja em uma playlist estabelecida ou tenha usado
-  // "Adicionar a seguir" (Play.NEXT) / "Adicionar à fila" (Play.LAST).
-  // Ao tocar na página de faixas, a reprodução é 100% unitária.
+  // 14. MOTOR UNIVERSAL DE REPRODUÇÃO EM 2 MODOS (MODO LIVRE + MODO FILA)
+  // - Modo Livre: lista completa em ordem alfabética (ou ordenação/filtro ativo)
+  //   na página de Faixas (sem depender apenas das páginas scrolladas), tocando
+  //   continuamente de ponta a ponta como player nativo Android/desktop.
+  // - Modo Fila: músicas adicionadas via "Tocar a seguir" / "Adicionar à fila"
+  //   são IMEDIATAMENTE removidas da fila no instante em que são tocadas.
+  //   Quando a fila chega ao fim, retorna automaticamente ao Modo Livre na
+  //   próxima música após o ponto de ancoragem (ou início da lista).
   // ==========================================================================
   function initUnitaryQueueSystem() {
     const storeObj = window.__FEISHIN_PLAYER_STORE__;
@@ -2372,10 +2390,403 @@ if (typeof window !== 'undefined') {
     window.__FEISHIN_UNITARY_QUEUE_ENGINE_READY__ = true;
 
     const origAddToQueueByType = store.addToQueueByType;
+    const origAddToQueueByUniqueId = store.addToQueueByUniqueId;
     const origSetQueue = store.setQueue;
     const origMediaNext = store.mediaNext;
     const origMediaAutoNext = store.mediaAutoNext;
     const origMediaPrevious = store.mediaPrevious;
+    const origMediaPlay = store.mediaPlay;
+    const origMediaPlayByIndex = store.mediaPlayByIndex;
+    const origClearQueue = store.clearQueue;
+    const origClearSelected = store.clearSelected;
+    const origMoveSelectedToTop = store.moveSelectedToTop;
+    const origMoveSelectedTo = store.moveSelectedTo;
+    const origToggleShuffle = store.toggleShuffle;
+    const origSetShuffle = store.setShuffle;
+
+    const engine = {
+      mode: 'free', // 'free' | 'queue' | 'playlist'
+      queuedIds: new Set(),
+      history: [],
+      freeCollection: null, // { items, currentIndex, isShuffle, shuffledIndices, shuffledPointer, sortSignature }
+      peekedFreeNext: null, // { anchorKey, song }
+      fullLibraryCache: null, // { signature, items, fetchedAt }
+      fullLibraryPromise: null,
+    };
+    window.__FEISHIN_PLAYBACK_ENGINE__ = engine;
+
+    function makeUniqueId() {
+      try {
+        if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+          return crypto.randomUUID();
+        }
+      } catch (e) {}
+      return 'fs-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+    }
+
+    function toQueueSong(item) {
+      if (!item) return null;
+      return Object.assign({}, item, {
+        _uniqueId: item._uniqueId || makeUniqueId(),
+      });
+    }
+
+    function isLocalSongAllowed(song) {
+      if (!song) return false;
+      if (window.FeishinLocalMode?.active && typeof window.FeishinLocalMode.isLocal === 'function') {
+        return window.FeishinLocalMode.isLocal(song.id);
+      }
+      return true;
+    }
+
+    function isPlaylistContext(items, metaIsPlaylist) {
+      const hash = window.location.hash || '';
+      const isPlRoute = hash.startsWith('#/playlists/') || hash.startsWith('#/playlist/');
+      const isPlItem = Array.isArray(items) && items.length > 0 && items[0]?._itemType === 'playlist_song';
+      return Boolean(metaIsPlaylist || isPlRoute || isPlItem);
+    }
+
+    function getAuthServer() {
+      try {
+        const authState = window.__FEISHIN_AUTH_STORE__?.getState?.();
+        if (authState?.currentServer?.url) return { server: authState.currentServer, deviceId: authState.deviceId || 'feishin' };
+        if (authState?.serverList) {
+          const first = Object.values(authState.serverList)[0];
+          if (first?.url) return { server: first, deviceId: authState.deviceId || 'feishin' };
+        }
+      } catch (e) {}
+      if (window.__FEISHIN_LIVE_SERVER__?.url) {
+        return { server: window.__FEISHIN_LIVE_SERVER__, deviceId: '7LuHDSkII4F8eaRFsTo4e' };
+      }
+      try {
+        const raw = JSON.parse(localStorage.getItem('store_authentication') || '{}');
+        const srv = raw?.state?.currentServer || Object.values(raw?.state?.serverList || {})[0];
+        if (srv?.url) return { server: srv, deviceId: raw?.state?.deviceId || 'feishin' };
+      } catch (e) {}
+      return null;
+    }
+
+    function getActiveSongQueryConfig() {
+      const authInfo = getAuthServer();
+      const serverId = authInfo?.server?.id || 'FsiBb_mTdwLVTb1o_94bm';
+      let sortBy = 'name';
+      let sortOrder = 'ASC';
+      let searchTerm = '';
+      let genreIds = null;
+      let artistIds = null;
+      let minYear = null;
+      let maxYear = null;
+      let favorite = undefined;
+      let hasRating = undefined;
+
+      try {
+        const filterStr = localStorage.getItem(`${serverId}-filters`);
+        if (filterStr) {
+          const f = JSON.parse(filterStr);
+          if (f?.song?.sortBy) sortBy = f.song.sortBy;
+          if (f?.song?.sortOrder) sortOrder = f.song.sortOrder;
+        }
+      } catch (e) {}
+
+      try {
+        const hash = window.location.hash || '';
+        const qIdx = hash.indexOf('?');
+        if (qIdx !== -1) {
+          const params = new URLSearchParams(hash.slice(qIdx + 1));
+          if (params.get('sortBy')) sortBy = params.get('sortBy');
+          if (params.get('sortOrder')) sortOrder = params.get('sortOrder');
+          if (params.get('searchTerm')) searchTerm = params.get('searchTerm');
+          const g = params.get('genreId');
+          if (g) genreIds = g.split(',').filter(Boolean);
+          const a = params.get('artistIds');
+          if (a) artistIds = a.split(',').filter(Boolean);
+          if (params.get('minYear')) minYear = Number(params.get('minYear'));
+          if (params.get('maxYear')) maxYear = Number(params.get('maxYear'));
+          if (params.get('favorite') === 'true') favorite = true;
+          if (params.get('hasRating') === 'true') hasRating = true;
+          if (params.get('hasRating') === 'false') hasRating = false;
+        }
+      } catch (e) {}
+
+      const localMode = Boolean(window.FeishinLocalMode?.active);
+      const signature = JSON.stringify({
+        serverId, sortBy, sortOrder, searchTerm, genreIds, artistIds, minYear, maxYear, favorite, hasRating, localMode
+      });
+
+      return { serverId, sortBy, sortOrder, searchTerm, genreIds, artistIds, minYear, maxYear, favorite, hasRating, localMode, signature };
+    }
+
+    function normalizeNavidromeSong(item, server) {
+      const id = item.mediaFileId || item.id;
+      const year = Number(item.year) > 0 ? Number(item.year) : null;
+      const releaseYear = Number(item.releaseYear) > 0 ? Number(item.releaseYear) : year;
+      return {
+        _itemType: 'song',
+        _serverId: server?.id || 'unknown',
+        _serverType: server?.type || 'navidrome',
+        album: item.album || '',
+        albumArtistName: item.albumArtist || '',
+        albumArtists: item.albumArtist ? [{ id: item.albumArtistId || '', imageId: null, imageUrl: null, name: item.albumArtist, userFavorite: false, userRating: null }] : [],
+        albumId: item.albumId || '',
+        artistName: item.artist || '',
+        artists: item.artist ? [{ id: item.artistId || '', imageId: null, imageUrl: null, name: item.artist, userFavorite: false, userRating: null }] : [],
+        bitDepth: item.bitDepth || null,
+        bitRate: item.bitRate || 0,
+        blurHash: null,
+        bpm: item.bpm || null,
+        channels: item.channels || null,
+        codec: item.codec || null,
+        comment: item.comment || null,
+        compilation: Boolean(item.compilation),
+        container: item.suffix || null,
+        createdAt: item.createdAt || '',
+        date: item.date || (year ? String(year) : null),
+        discNumber: item.discNumber || 1,
+        discSubtitle: item.discSubtitle || null,
+        duration: typeof item.duration === 'number' ? Math.round(item.duration * 1000) : 0,
+        explicitStatus: item.explicitStatus === 'e' ? 'explicit' : item.explicitStatus === 'c' ? 'clean' : null,
+        folderId: item.folderId || null,
+        gain: (item.rgAlbumGain !== undefined || item.rgTrackGain !== undefined)
+          ? { album: item.rgAlbumGain ?? undefined, track: item.rgTrackGain ?? undefined }
+          : null,
+        genres: Array.isArray(item.genres) ? item.genres.map(g => ({
+          _itemType: 'genre',
+          _serverId: server?.id || 'unknown',
+          _serverType: server?.type || 'navidrome',
+          albumCount: null,
+          id: g.id,
+          imageId: null,
+          imageUrl: null,
+          name: g.name,
+          songCount: null,
+        })) : [],
+        id,
+        imageId: id,
+        imageUrl: null,
+        lastPlayedAt: item.playDate && !String(item.playDate).includes('0001-') ? item.playDate : null,
+        libraryId: item.libraryId ?? null,
+        libraryName: item.libraryName || null,
+        lyrics: item.lyrics || null,
+        missing: item.missing || null,
+        name: item.title || item.name || '',
+        originalDate: item.originalDate || null,
+        originalYear: Number(item.originalYear) > 0 ? Number(item.originalYear) : null,
+        participants: null,
+        path: item.path ? (item.libraryPath ? `${item.libraryPath}/${item.path}` : item.path) : null,
+        peak: (item.rgAlbumPeak !== undefined || item.rgTrackPeak !== undefined)
+          ? { album: item.rgAlbumPeak ?? undefined, track: item.rgTrackPeak ?? undefined }
+          : null,
+        playCount: item.playCount || 0,
+        releaseDate: item.releaseDate || (releaseYear ? String(releaseYear) : null),
+        releaseYear,
+        sampleRate: item.sampleRate || null,
+        size: item.size || 0,
+        tags: item.tags || null,
+        trackNumber: item.trackNumber || 1,
+        updatedAt: item.updatedAt || '',
+        userFavorite: Boolean(item.starred),
+        userRating: item.rating || null,
+      };
+    }
+
+    function normalizeSubsonicSong(item, server) {
+      return {
+        _itemType: 'song',
+        _serverId: server?.id || 'unknown',
+        _serverType: server?.type || 'subsonic',
+        album: item.album || '',
+        albumArtistName: item.artist || '',
+        albumArtists: item.artist ? [{ id: item.artistId || '', imageId: null, imageUrl: null, name: item.artist, userFavorite: false, userRating: null }] : [],
+        albumId: item.albumId || '',
+        artistName: item.artist || '',
+        artists: item.artist ? [{ id: item.artistId || '', imageId: null, imageUrl: null, name: item.artist, userFavorite: false, userRating: null }] : [],
+        bitRate: item.bitRate || 0,
+        bpm: item.bpm || null,
+        container: item.suffix || null,
+        createdAt: item.created || '',
+        discNumber: item.discNumber || 1,
+        duration: typeof item.duration === 'number' ? Math.round(item.duration * 1000) : 0,
+        genres: item.genre ? [{ _itemType: 'genre', _serverId: server?.id || 'unknown', _serverType: server?.type || 'subsonic', albumCount: null, id: item.genre, imageId: null, imageUrl: null, name: item.genre, songCount: null }] : [],
+        id: item.id,
+        imageId: item.coverArt || item.id,
+        imageUrl: null,
+        name: item.title || item.name || '',
+        path: item.path || null,
+        playCount: item.playCount || 0,
+        releaseYear: item.year || null,
+        sampleRate: item.samplingRate || null,
+        size: item.size || 0,
+        trackNumber: item.track || 1,
+        userFavorite: Boolean(item.starred),
+        userRating: item.userRating || null,
+      };
+    }
+
+    const ND_SORT_MAP = {
+      album: 'album, order_album_name, disc_number, track_number',
+      albumArtist: 'album_artist, order_album_name, disc_number, track_number',
+      artist: 'artist, order_album_name, disc_number, track_number',
+      bpm: 'bpm',
+      channels: 'channels',
+      comment: 'comment',
+      duration: 'duration',
+      explicitStatus: 'explicit_status',
+      favorited: 'starred_at',
+      genre: 'genre',
+      id: 'id',
+      name: 'title',
+      playCount: 'play_count',
+      random: 'random',
+      rating: 'rating',
+      recentlyAdded: 'created_at',
+      recentlyPlayed: 'play_date',
+      releaseYear: 'release_year',
+      sortName: 'title',
+      year: 'year',
+    };
+
+    function readFullListFromQueryClient(cfg) {
+      try {
+        const qc = window.__FEISHIN_QUERY_CLIENT__;
+        if (!qc) return null;
+        const queries = qc.getQueryCache?.()?.getAll?.() || [];
+        let bestItems = null;
+        for (let i = 0; i < queries.length; i++) {
+          const q = queries[i];
+          const key = q?.queryKey;
+          if (!Array.isArray(key) || key[1] !== 'item-list-infinite-loader' || key[2] !== 'song') continue;
+          const qParams = key[3] || {};
+          if ((qParams.sortBy || 'name') !== cfg.sortBy || (qParams.sortOrder || 'ASC') !== cfg.sortOrder) continue;
+          if ((qParams.searchTerm || '') !== (cfg.searchTerm || '')) continue;
+          const data = q.state?.data;
+          if (!data || !(data.dataMap instanceof Map) || data.dataMap.size === 0) continue;
+
+          // Also check total count from matching listCount query
+          let expectedTotal = data.dataMap.size;
+          const countQueries = qc.getQueryCache().findAll({ queryKey: [cfg.serverId, 'songs', 'count'] });
+          if (countQueries && countQueries.length > 0 && typeof countQueries[0].state?.data === 'number') {
+            expectedTotal = countQueries[0].state.data;
+          }
+          if (data.dataMap.size >= expectedTotal && expectedTotal > 0) {
+            const arr = Array.from(data.dataMap.entries())
+              .sort((a, b) => a[0] - b[0])
+              .map((entry) => entry[1])
+              .filter(Boolean);
+            if (!bestItems || arr.length > bestItems.length) {
+              bestItems = arr;
+            }
+          }
+        }
+        if (bestItems && bestItems.length > 0) {
+          return bestItems.filter(isLocalSongAllowed);
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    async function ensureFullSongLibrary(forceRefresh = false) {
+      const cfg = getActiveSongQueryConfig();
+      if (!forceRefresh && engine.fullLibraryCache && engine.fullLibraryCache.signature === cfg.signature) {
+        const age = Date.now() - engine.fullLibraryCache.fetchedAt;
+        if (age < 5 * 60 * 1000 && engine.fullLibraryCache.items.length > 0) {
+          return engine.fullLibraryCache.items;
+        }
+      }
+
+      if (!forceRefresh) {
+        const fromQc = readFullListFromQueryClient(cfg);
+        if (fromQc && fromQc.length > 0) {
+          engine.fullLibraryCache = { signature: cfg.signature, items: fromQc, fetchedAt: Date.now() };
+          return fromQc;
+        }
+      }
+
+      if (engine.fullLibraryPromise && engine.fullLibraryPromise.signature === cfg.signature && !forceRefresh) {
+        return engine.fullLibraryPromise.promise;
+      }
+
+      const promise = (async () => {
+        const authInfo = getAuthServer();
+        const server = authInfo?.server;
+        if (!server?.url) return [];
+
+        const baseUrl = server.url.replace(/\/$/, '');
+        let normalized = [];
+
+        // 1. Endpoint nativo Navidrome /api/song (retorna exatamente a mesma ordem alfabética da página Faixas)
+        if (server.ndCredential) {
+          try {
+            const ndSort = ND_SORT_MAP[cfg.sortBy] || 'title';
+            const params = new URLSearchParams();
+            params.set('_start', '0');
+            params.set('_end', '25000');
+            params.set('_sort', ndSort);
+            params.set('_order', cfg.sortOrder === 'DESC' ? 'DESC' : 'ASC');
+            if (cfg.searchTerm) params.set('title', cfg.searchTerm);
+            if (cfg.genreIds?.length) cfg.genreIds.forEach(g => params.append('genre_id', g));
+            if (cfg.artistIds?.length) cfg.artistIds.forEach(a => params.append('artist_id', a));
+            if (cfg.favorite === true) params.set('starred', 'true');
+            if (cfg.hasRating !== undefined) params.set('has_rating', String(cfg.hasRating));
+            if (cfg.maxYear || cfg.minYear) params.set('year', String(cfg.maxYear || cfg.minYear));
+
+            const res = await fetch(`${baseUrl}/api/song?${params.toString()}`, {
+              headers: {
+                'x-nd-authorization': `Bearer ${server.ndCredential}`,
+                'x-nd-client-unique-id': authInfo.deviceId || 'feishin',
+              },
+            });
+
+            if (res.ok) {
+              const raw = await res.json();
+              if (Array.isArray(raw) && raw.length > 0) {
+                normalized = raw.map(item => normalizeNavidromeSong(item, server));
+              }
+            }
+          } catch (e) {
+            console.warn('[PlaybackEngine] Falha ao buscar /api/song completo:', e);
+          }
+        }
+
+        // 2. Fallback Subsonic /rest/search3.view (permanente, sem expiração de JWT)
+        if (normalized.length === 0 && server.credential) {
+          try {
+            const qTerm = cfg.searchTerm ? encodeURIComponent(cfg.searchTerm) : '%20';
+            const res = await fetch(`${baseUrl}/rest/search3.view?query=${qTerm}&songCount=10000&albumCount=0&artistCount=0&${server.credential}&v=1.13.0&c=Feishin&f=json`);
+            if (res.ok) {
+              const data = await res.json();
+              const songs = data?.['subsonic-response']?.searchResult3?.song || [];
+              if (Array.isArray(songs) && songs.length > 0) {
+                normalized = songs.map(item => normalizeSubsonicSong(item, server));
+                normalized.sort((a, b) => {
+                  const cmp = (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base', numeric: true });
+                  return cfg.sortOrder === 'DESC' ? -cmp : cmp;
+                });
+              }
+            }
+          } catch (e) {
+            console.warn('[PlaybackEngine] Falha no fallback search3.view:', e);
+          }
+        }
+
+        if (normalized.length > 0) {
+          normalized = normalized.filter(isLocalSongAllowed);
+          engine.fullLibraryCache = {
+            signature: cfg.signature,
+            items: normalized,
+            fetchedAt: Date.now(),
+          };
+        }
+
+        return normalized;
+      })().finally(() => {
+        if (engine.fullLibraryPromise?.signature === cfg.signature) {
+          engine.fullLibraryPromise = null;
+        }
+      });
+
+      engine.fullLibraryPromise = { signature: cfg.signature, promise };
+      return promise;
+    }
 
     function generateShuffledIndices(length, currentIndex) {
       const pool = [];
@@ -2392,217 +2803,897 @@ if (typeof window !== 'undefined') {
       return pool;
     }
 
-    const customAddToQueueByType = function (items, playType, playSongId) {
+    function syncActiveCollectionGlobal() {
+      window.__FEISHIN_ACTIVE_COLLECTION__ = engine.freeCollection;
+      window.__FEISHIN_HAS_ENQUEUED_ITEMS__ = engine.queuedIds.size > 0;
+    }
+
+    function hydrateFreeCollectionAsync(targetSong, expectedSignature) {
+      ensureFullSongLibrary(false).then((fullItems) => {
+        if (!fullItems || fullItems.length === 0) return;
+        const col = engine.freeCollection;
+        if (!col || col.sortSignature !== expectedSignature) return;
+        const idx = targetSong ? fullItems.findIndex(s => s.id === targetSong.id) : -1;
+        const curState = storeObj.getState();
+        const curPlaying = curState?.getCurrentSong?.();
+        const activeId = curPlaying?.id || targetSong?.id;
+        const resolvedIdx = activeId ? fullItems.findIndex(s => s.id === activeId) : idx;
+
+        col.items = fullItems;
+        if (resolvedIdx !== -1) {
+          col.currentIndex = resolvedIdx;
+        } else if (col.currentIndex < 0 || col.currentIndex >= fullItems.length) {
+          col.currentIndex = 0;
+        }
+        if (col.isShuffle) {
+          col.shuffledIndices = generateShuffledIndices(fullItems.length, col.currentIndex);
+          col.shuffledPointer = 0;
+        }
+        engine.peekedFreeNext = null;
+        syncActiveCollectionGlobal();
+
+        // Re-notifica subscribers caso nextSong agora esteja disponível
+        try {
+          if (typeof storeObj.setState === 'function') {
+            storeObj.setState(d => { d.queue.shuffled = []; });
+          }
+        } catch (e) {}
+      }).catch(() => {});
+    }
+
+    function setupFreeCollection(items, targetSong, forceShuffle) {
+      const cleanItems = Array.isArray(items) ? items.filter(Boolean).filter(isLocalSongAllowed) : [];
+      const curStore = storeObj.getState();
+      const isShuffle = Boolean(
+        forceShuffle ||
+        curStore?.player?.shuffle === 'track' ||
+        curStore?.player?.shuffle === 'album'
+      );
       const hash = window.location.hash || '';
-      const isPlaylist = hash.startsWith('#/playlists/') || hash.startsWith('#/playlist/');
-      const isPlaylistItems = items && items.length > 0 && items[0]._itemType === 'playlist_song';
+      const onSongsPage = hash.includes('/library/songs') || hash === '' || hash === '#' || hash === '#/';
+      const cfg = getActiveSongQueryConfig();
+
+      let initialItems = cleanItems;
+      let needsAsyncHydration = false;
+
+      if (onSongsPage) {
+        if (engine.fullLibraryCache && engine.fullLibraryCache.signature === cfg.signature && engine.fullLibraryCache.items.length > 0) {
+          initialItems = engine.fullLibraryCache.items;
+        } else {
+          const fromQc = readFullListFromQueryClient(cfg);
+          if (fromQc && fromQc.length > 0) {
+            initialItems = fromQc;
+            engine.fullLibraryCache = { signature: cfg.signature, items: fromQc, fetchedAt: Date.now() };
+          } else {
+            needsAsyncHydration = true;
+          }
+        }
+      }
+
+      if (targetSong && !initialItems.some(s => s.id === targetSong.id)) {
+        initialItems = [targetSong, ...initialItems];
+      }
+
+      const targetIdx = targetSong ? Math.max(0, initialItems.findIndex(s => s.id === targetSong.id)) : 0;
+
+      engine.freeCollection = {
+        items: initialItems,
+        currentIndex: targetIdx,
+        isShuffle,
+        shuffledIndices: isShuffle ? generateShuffledIndices(initialItems.length, targetIdx) : null,
+        shuffledPointer: 0,
+        sortSignature: onSongsPage ? cfg.signature : null,
+      };
+      engine.peekedFreeNext = null;
+      syncActiveCollectionGlobal();
+
+      if (needsAsyncHydration) {
+        hydrateFreeCollectionAsync(targetSong, cfg.signature);
+      }
+    }
+
+    function ensureFreeCollectionFallback(anchorSong) {
+      if (engine.freeCollection && Array.isArray(engine.freeCollection.items) && engine.freeCollection.items.length > 0) {
+        return engine.freeCollection;
+      }
+      const cfg = getActiveSongQueryConfig();
+      let items = [];
+      if (engine.fullLibraryCache && engine.fullLibraryCache.items.length > 0) {
+        items = engine.fullLibraryCache.items;
+      } else {
+        const fromQc = readFullListFromQueryClient(cfg);
+        if (fromQc && fromQc.length > 0) {
+          items = fromQc;
+        }
+      }
+      if (items.length > 0) {
+        const curStore = storeObj.getState();
+        const isShuffle = curStore?.player?.shuffle === 'track' || curStore?.player?.shuffle === 'album';
+        const anchorIdx = anchorSong ? items.findIndex(s => s.id === anchorSong.id) : -1;
+        engine.freeCollection = {
+          items,
+          currentIndex: anchorIdx >= 0 ? anchorIdx : -1,
+          isShuffle,
+          shuffledIndices: isShuffle ? generateShuffledIndices(items.length, Math.max(0, anchorIdx)) : null,
+          shuffledPointer: 0,
+          sortSignature: cfg.signature,
+        };
+        syncActiveCollectionGlobal();
+        return engine.freeCollection;
+      }
+      // Dispara hidratação em background caso ainda não carregado
+      hydrateFreeCollectionAsync(anchorSong, cfg.signature);
+      return null;
+    }
+
+    function computeNextFreeIndex(col, repeat, wrapOnEnd) {
+      if (!col || !Array.isArray(col.items) || col.items.length === 0) {
+        return { nextIndex: -1, shouldStop: true };
+      }
+      const curState = storeObj.getState();
+      const isShuffle = Boolean(curState?.player?.shuffle === 'track' || curState?.player?.shuffle === 'album');
+      col.isShuffle = isShuffle;
+
+      if (isShuffle) {
+        if (!col.shuffledIndices || col.shuffledIndices.length !== col.items.length) {
+          col.shuffledIndices = generateShuffledIndices(col.items.length, Math.max(0, col.currentIndex));
+          col.shuffledPointer = 0;
+        }
+        const nextPtr = (col.shuffledPointer || 0) + 1;
+        if (nextPtr >= col.shuffledIndices.length) {
+          if (!wrapOnEnd && repeat === 'none') {
+            return { nextIndex: -1, shouldStop: true };
+          }
+          const fresh = generateShuffledIndices(col.items.length, col.currentIndex);
+          return { nextIndex: fresh[fresh.length > 1 ? 1 : 0], nextPointer: fresh.length > 1 ? 1 : 0, nextShuffled: fresh, shouldStop: false };
+        }
+        return { nextIndex: col.shuffledIndices[nextPtr], nextPointer: nextPtr, shouldStop: false };
+      }
+
+      const candidate = (typeof col.currentIndex === 'number' ? col.currentIndex : -1) + 1;
+      if (candidate >= col.items.length) {
+        if (!wrapOnEnd && repeat === 'none') {
+          return { nextIndex: -1, shouldStop: true };
+        }
+        return { nextIndex: 0, shouldStop: false };
+      }
+      return { nextIndex: candidate, shouldStop: false };
+    }
+
+    function getUpcomingQueueItems(state) {
+      const q = state.getQueueOrder ? state.getQueueOrder() : state.getQueue?.();
+      const items = q?.items || [];
+      const curIdx = typeof state.player?.index === 'number' ? state.player.index : -1;
+      return items.filter((item, idx) => idx > curIdx && engine.queuedIds.has(item._uniqueId));
+    }
+
+    function cleanupOrphaned(draft) {
+      const keep = new Set(draft.queue.default);
+      const nextSongs = {};
+      for (const k of Object.keys(draft.queue.songs)) {
+        if (keep.has(k)) nextSongs[k] = draft.queue.songs[k];
+      }
+      draft.queue.songs = nextSongs;
+      // Limpa também queuedIds órfãos que não existem mais na fila
+      for (const qid of Array.from(engine.queuedIds)) {
+        if (!keep.has(qid)) engine.queuedIds.delete(qid);
+      }
+    }
+
+    function pushHistory(song) {
+      if (!song) return;
+      engine.history.push(song);
+      if (engine.history.length > 100) engine.history.shift();
+    }
+
+    function setStoreTimestampZero() {
+      try {
+        window.__FEISHIN_TIME_STORE__?.getState?.()?.setTimestamp?.(0);
+      } catch (e) {}
+    }
+
+    function emitEvent(name, payload) {
+      try {
+        window.__FEISHIN_EVENT_EMITTER__?.emit?.(name, payload);
+      } catch (e) {}
+    }
+
+    function getDualPlayerSongs(playerNum, currentSong, nextSong, repeat) {
+      if (repeat === 'one') {
+        return {
+          player1: playerNum === 1 ? currentSong : undefined,
+          player2: playerNum === 2 ? currentSong : undefined,
+        };
+      }
+      return {
+        player1: playerNum === 1 ? currentSong : nextSong,
+        player2: playerNum === 2 ? currentSong : nextSong,
+      };
+    }
+
+    // Hook global para DL() / calculateNextSong() pré-carregar próxima faixa do Modo Livre
+    window.__FEISHIN_PEEK_NEXT_SONG__ = function (queueIndex, queueItems, repeat) {
+      if (engine.mode === 'playlist') return undefined;
+      if (repeat === 'one') return queueItems?.[queueIndex];
+      const curState = storeObj.getState();
+      if (!curState) return undefined;
+      const upcoming = getUpcomingQueueItems(curState);
+      if (upcoming.length > 0) return upcoming[0];
+
+      const curSong = queueItems?.[queueIndex];
+      const col = ensureFreeCollectionFallback(curSong);
+      if (!col || !col.items || col.items.length === 0) {
+        return repeat === 'all' ? queueItems?.[0] : undefined;
+      }
+
+      const step = computeNextFreeIndex(col, repeat || curState.player?.repeat || 'none', false);
+      if (step.shouldStop || step.nextIndex < 0) return undefined;
+      const rawNext = col.items[step.nextIndex];
+      if (!rawNext) return undefined;
+
+      const anchorKey = `${col.sortSignature || ''}|${col.currentIndex}|${col.isShuffle ? col.shuffledPointer : 'seq'}|${rawNext.id}`;
+      if (engine.peekedFreeNext && engine.peekedFreeNext.anchorKey === anchorKey) {
+        return engine.peekedFreeNext.song;
+      }
+      const qSong = toQueueSong(Object.assign({}, rawNext, { _uniqueId: undefined }));
+      engine.peekedFreeNext = { anchorKey, song: qSong };
+      return qSong;
+    };
+
+    // Hook global para PlayQueue (Web/macOS) e FeishinTrackPage (Android) exibirem APENAS a fila de espera real
+    window.__FEISHIN_GET_DISPLAY_QUEUE__ = function (rawQueue) {
+      const items = Array.isArray(rawQueue) ? rawQueue : (rawQueue?.items || []);
+      if (engine.mode === 'playlist') {
+        return Array.isArray(rawQueue) ? { groups: [{ count: items.length, name: 'All' }], items } : (rawQueue || { groups: [], items: [] });
+      }
+      const upcoming = items.filter((it) => it && engine.queuedIds.has(it._uniqueId));
+      return {
+        groups: [{ count: upcoming.length, name: 'All' }],
+        items: upcoming,
+      };
+    };
+
+    // Hook global para SpeedEngine e Android preloader
+    window.__FEISHIN_GET_NEXT_PREVIEW__ = function (count = 3) {
+      const curState = storeObj.getState();
+      if (!curState) return [];
+      const upcoming = getUpcomingQueueItems(curState);
+      const result = upcoming.slice(0, count);
+      if (result.length < count && engine.mode !== 'playlist') {
+        const col = ensureFreeCollectionFallback(curState.getCurrentSong?.());
+        if (col && col.items && col.items.length > 0) {
+          let ptr = col.currentIndex;
+          let sPtr = col.shuffledPointer || 0;
+          const remaining = count - result.length;
+          for (let i = 0; i < remaining; i++) {
+            let idx;
+            if (col.isShuffle && col.shuffledIndices && col.shuffledIndices.length === col.items.length) {
+              sPtr = (sPtr + 1) % col.shuffledIndices.length;
+              idx = col.shuffledIndices[sPtr];
+            } else {
+              ptr = ptr + 1;
+              if (ptr >= col.items.length) {
+                if ((curState.player?.repeat || 'none') === 'none') break;
+                ptr = 0;
+              }
+              idx = ptr;
+            }
+            const item = col.items[idx];
+            if (item && !result.some(r => r.id === item.id)) {
+              result.push(item);
+            }
+          }
+        }
+      }
+      return result;
+    };
+
+    const customAddToQueueByType = function (items, playType, playSongId) {
+      const validItems = Array.isArray(items) ? items.filter(Boolean) : [];
+      if (validItems.length === 0) return;
+
+      const isPlaylist = isPlaylistContext(validItems, false);
       const isExplicitQueueAction =
         playType === 'next' ||
         playType === 'last' ||
         playType === 'next_shuffle' ||
         playType === 'last_shuffle';
 
-      // 1. Recurso Adicionar a Seguir: marca flag e preserva inserção na fila
+      // 1. MODO FILA: "Tocar a seguir" / "Adicionar à fila"
       if (isExplicitQueueAction) {
-        window.__FEISHIN_HAS_ENQUEUED_ITEMS__ = true;
+        const curState = storeObj.getState();
+        const curQueue = curState.getQueueOrder ? curState.getQueueOrder() : curState.getQueue?.();
+        const curSong = curState.getCurrentSong?.();
+        const hasActiveCurrent = Boolean(curSong && curQueue?.items?.length > 0 && curState.player?.index >= 0);
+
+        let prepared = validItems.map(item => toQueueSong(Object.assign({}, item, { _uniqueId: undefined })));
+        if (playType === 'next_shuffle' || playType === 'last_shuffle') {
+          for (let i = prepared.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [prepared[i], prepared[j]] = [prepared[j], prepared[i]];
+          }
+        }
+
+        if (!hasActiveCurrent) {
+          // Nada tocando: inicia imediatamente a 1a faixa (removendo-a da fila!) e enfileira o restante
+          const first = prepared[0];
+          const rest = prepared.slice(1);
+          engine.mode = 'queue';
+          engine.queuedIds.clear();
+          rest.forEach(r => engine.queuedIds.add(r._uniqueId));
+          engine.peekedFreeNext = null;
+          ensureFreeCollectionFallback(first);
+          syncActiveCollectionGlobal();
+
+          storeObj.setState((draft) => {
+            draft.queue.songs = {};
+            [first, ...rest].forEach(s => { draft.queue.songs[s._uniqueId] = s; });
+            draft.queue.default = [first._uniqueId, ...rest.map(r => r._uniqueId)];
+            draft.queue.shuffled = [];
+            draft.player.index = 0;
+            draft.player.playerNum = 1;
+            draft.player.status = 'playing';
+          });
+          setStoreTimestampZero();
+          emitEvent('PLAYER_PLAY', { id: first._uniqueId, index: 0 });
+          return;
+        }
+
+        // Já existe música tocando: garante currentSong no índice 0 e insere itens na fila de espera
+        prepared.forEach(s => engine.queuedIds.add(s._uniqueId));
+        if (engine.mode !== 'playlist') {
+          engine.mode = 'queue';
+        }
+        engine.peekedFreeNext = null;
+        syncActiveCollectionGlobal();
+
+        storeObj.setState((draft) => {
+          const curItems = draft.queue.default;
+          const curIdx = Math.max(0, Math.min(draft.player.index, curItems.length - 1));
+          const activeId = curItems[curIdx];
+          const existingUpcoming = curItems.slice(curIdx + 1);
+          prepared.forEach(s => { draft.queue.songs[s._uniqueId] = s; });
+          const newIds = prepared.map(s => s._uniqueId);
+          const isNext = playType === 'next' || playType === 'next_shuffle';
+          const nextUpcoming = isNext ? [...newIds, ...existingUpcoming] : [...existingUpcoming, ...newIds];
+          draft.queue.default = activeId ? [activeId, ...nextUpcoming] : nextUpcoming;
+          draft.queue.shuffled = [];
+          draft.player.index = 0;
+          cleanupOrphaned(draft);
+        });
+        return;
+      }
+
+      // 2. PLAYLISTS ESTABELECIDAS
+      if (isPlaylist) {
+        engine.mode = 'playlist';
+        engine.queuedIds.clear();
+        engine.peekedFreeNext = null;
+        syncActiveCollectionGlobal();
         return origAddToQueueByType.apply(this, arguments);
       }
 
-      // 2. Playlists estabelecidas: mantém todas as faixas da playlist na fila
-      if (isPlaylist || isPlaylistItems) {
-        window.__FEISHIN_HAS_ENQUEUED_ITEMS__ = false;
-        return origAddToQueueByType.apply(this, arguments);
-      }
-
-      // 3. Salvo esses 2 casos: modo simples unitário (música em música). Nenhuma outra track entra na fila!
-      window.__FEISHIN_HAS_ENQUEUED_ITEMS__ = false;
+      // 3. MODO LIVRE (Faixas / Álbuns / Artistas / Favoritos)
       if (playType === 'now' || playType === 'shuffle') {
-        const target = (playSongId && items.find((i) => i.id === playSongId)) || items[0];
+        const target = (playSongId && validItems.find(i => i.id === playSongId)) || validItems[0];
         if (target) {
-          const curStore = storeObj.getState();
-          const isShuffle = playType === 'shuffle' || curStore?.player?.shuffle === 'track' || curStore?.player?.shuffle === 'album';
-          const targetIdx = items.indexOf(target);
-          window.__FEISHIN_ACTIVE_COLLECTION__ = {
-            items: items,
-            currentIndex: targetIdx,
-            isShuffle: isShuffle,
-            shuffledIndices: isShuffle ? generateShuffledIndices(items.length, targetIdx) : null,
-            shuffledPointer: 0,
-            history: []
-          };
-          return origAddToQueueByType.call(this, [target], 'now', target.id);
+          engine.mode = 'free';
+          engine.queuedIds.clear();
+          setupFreeCollection(validItems, target, playType === 'shuffle');
+          if (playType === 'shuffle') {
+            storeObj.setState((draft) => { draft.player.shuffle = 'track'; });
+          }
+          const qSong = toQueueSong(Object.assign({}, target, { _uniqueId: undefined }));
+          storeObj.setState((draft) => {
+            draft.queue.songs = { [qSong._uniqueId]: qSong };
+            draft.queue.default = [qSong._uniqueId];
+            draft.queue.shuffled = [];
+            draft.player.index = 0;
+            draft.player.playerNum = 1;
+            draft.player.status = 'playing';
+          });
+          setStoreTimestampZero();
+          emitEvent('PLAYER_PLAY', { id: qSong._uniqueId, index: 0 });
+          return;
         }
       }
 
       return origAddToQueueByType.apply(this, arguments);
     };
 
+    const customAddToQueueByUniqueId = function (items, uniqueId, edge, playSongId) {
+      const validItems = Array.isArray(items) ? items.filter(Boolean) : [];
+      if (validItems.length === 0) return;
+      if (engine.mode === 'playlist') {
+        return origAddToQueueByUniqueId?.apply(this, arguments);
+      }
+      const prepared = validItems.map(item => toQueueSong(Object.assign({}, item, { _uniqueId: undefined })));
+      prepared.forEach(s => engine.queuedIds.add(s._uniqueId));
+      engine.mode = 'queue';
+      engine.peekedFreeNext = null;
+      syncActiveCollectionGlobal();
+
+      storeObj.setState((draft) => {
+        prepared.forEach(s => { draft.queue.songs[s._uniqueId] = s; });
+        const newIds = prepared.map(s => s._uniqueId);
+        const idx = draft.queue.default.findIndex(id => id === uniqueId);
+        const rawInsert = idx === -1 ? draft.queue.default.length : (edge === 'top' ? idx : idx + 1);
+        const insertAt = Math.max(1, rawInsert);
+        draft.queue.default = [
+          ...draft.queue.default.slice(0, insertAt),
+          ...newIds,
+          ...draft.queue.default.slice(insertAt),
+        ];
+        draft.queue.shuffled = [];
+        draft.player.index = 0;
+      });
+    };
+
     const customSetQueue = function (data, index, position) {
-      const hash = window.location.hash || '';
-      const isPlaylist = hash.startsWith('#/playlists/') || hash.startsWith('#/playlist/');
-      if (!isPlaylist && data && data.length > 1 && !window.__FEISHIN_HAS_ENQUEUED_ITEMS__) {
-        const idx = typeof index === 'number' ? index : 0;
-        const target = data[idx] || data[0];
-        const curStore = storeObj.getState();
-        const isShuffle = curStore?.player?.shuffle === 'track' || curStore?.player?.shuffle === 'album';
-        window.__FEISHIN_ACTIVE_COLLECTION__ = {
-          items: data,
-          currentIndex: idx,
-          isShuffle: isShuffle,
-          shuffledIndices: isShuffle ? generateShuffledIndices(data.length, idx) : null,
-          shuffledPointer: 0,
-          history: []
-        };
-        return origSetQueue.call(this, [target], 0, position);
+      const validData = Array.isArray(data) ? data.filter(Boolean) : [];
+      if (!isPlaylistContext(validData, false) && validData.length > 0 && engine.queuedIds.size === 0) {
+        const idx = typeof index === 'number' && index >= 0 && index < validData.length ? index : 0;
+        const target = validData[idx] || validData[0];
+        engine.mode = 'free';
+        engine.queuedIds.clear();
+        setupFreeCollection(validData, target, false);
+        const qSong = toQueueSong(Object.assign({}, target, { _uniqueId: undefined }));
+        storeObj.setState((draft) => {
+          draft.queue.songs = { [qSong._uniqueId]: qSong };
+          draft.queue.default = [qSong._uniqueId];
+          draft.queue.shuffled = [];
+          draft.player.index = 0;
+          draft.player.playerNum = 1;
+          draft.player.status = 'playing';
+        });
+        if (typeof position === 'number' && position > 0) {
+          try { window.__FEISHIN_TIME_STORE__?.getState?.()?.setTimestamp?.(position); } catch (e) {}
+        }
+        emitEvent('PLAYER_PLAY', { id: qSong._uniqueId, index: 0 });
+        return;
       }
       return origSetQueue.apply(this, arguments);
     };
 
-    const customMediaNext = function (toNextAlbum) {
-      const curStore = storeObj.getState();
-      const q = curStore.getQueue?.();
-      const currentIdx = curStore.player?.index ?? -1;
-      if (q && q.items && q.items.length > currentIdx + 1) {
-        return origMediaNext.call(this, toNextAlbum);
-      }
-
-      const col = window.__FEISHIN_ACTIVE_COLLECTION__;
-      if (col && col.items && col.items.length > 0) {
-        const repeat = curStore.player?.repeat || 'none';
-        const isShuffle = curStore.player?.shuffle === 'track' || curStore.player?.shuffle === 'album';
-
-        col.history = col.history || [];
-        if (typeof col.currentIndex === 'number' && col.currentIndex >= 0) {
-          col.history.push(col.currentIndex);
-          if (col.history.length > 50) col.history.shift();
-        }
-
-        let nextIdx;
-        if (isShuffle) {
-          if (!col.shuffledIndices || col.shuffledIndices.length !== col.items.length) {
-            col.shuffledIndices = generateShuffledIndices(col.items.length, col.currentIndex);
-            col.shuffledPointer = 0;
-          }
-          col.shuffledPointer = (col.shuffledPointer || 0) + 1;
-          if (col.shuffledPointer >= col.shuffledIndices.length) {
-            col.shuffledIndices = generateShuffledIndices(col.items.length, col.currentIndex);
-            col.shuffledPointer = 0;
-          }
-          nextIdx = col.shuffledIndices[col.shuffledPointer];
-        } else {
-          nextIdx = (col.currentIndex + 1) % col.items.length;
-        }
-
-        col.currentIndex = nextIdx;
-        const nextSong = col.items[nextIdx];
-        if (nextSong) {
-          return origAddToQueueByType.call(curStore, [nextSong], 'now', nextSong.id);
-        }
-      }
-
-      return origMediaNext.call(this, toNextAlbum);
-    };
-
-    const customMediaAutoNext = function () {
+    function advancePlayback(isAuto, toNextAlbum) {
       const curStore = storeObj.getState();
       const repeat = curStore.player?.repeat || 'none';
-      if (repeat === 'one') {
+      const curSong = curStore.getCurrentSong?.();
+
+      // Playlist mode usa comportamento nativo integral
+      if (engine.mode === 'playlist') {
+        return isAuto
+          ? (typeof origMediaAutoNext === 'function' ? origMediaAutoNext.call(curStore) : null)
+          : origMediaNext.call(curStore, toNextAlbum);
+      }
+
+      // Auto-next com Repeat ONE: mantém mesma música
+      if (isAuto && repeat === 'one') {
         document.querySelectorAll('audio').forEach(a => {
           try { a.currentTime = 0; a.play().catch(() => {}); } catch (e) {}
         });
-        return typeof origMediaAutoNext === 'function' ? origMediaAutoNext.call(this) : null;
+        return typeof origMediaAutoNext === 'function' ? origMediaAutoNext.call(curStore) : null;
       }
 
-      const q = curStore.getQueue?.();
-      const currentIdx = curStore.player?.index ?? -1;
-      if (q && q.items && q.items.length > currentIdx + 1) {
-        return typeof origMediaAutoNext === 'function' ? origMediaAutoNext.call(this) : null;
+      const upcoming = getUpcomingQueueItems(curStore);
+      const pauseOnNext = Boolean(curStore.player?.pauseOnNextSongEnd);
+      const prevPlayerNum = curStore.player?.playerNum === 2 ? 2 : 1;
+
+      // CASO A: MODO FILA — há músicas na fila de espera
+      if (upcoming.length > 0) {
+        const nextQueued = upcoming[0];
+        const remainingUpcoming = upcoming.slice(1);
+
+        pushHistory(curSong);
+
+        // REGRA CRÍTICA: Remove imediatamente da fila quando tocada!
+        engine.queuedIds.delete(nextQueued._uniqueId);
+        engine.mode = 'queue';
+        engine.peekedFreeNext = null;
+        syncActiveCollectionGlobal();
+
+        const newStatus = pauseOnNext ? 'paused' : 'playing';
+        const nextPlayerNum = isAuto ? (pauseOnNext ? prevPlayerNum : (prevPlayerNum === 1 ? 2 : 1)) : 1;
+
+        storeObj.setState((draft) => {
+          draft.queue.songs[nextQueued._uniqueId] = nextQueued;
+          draft.queue.default = [nextQueued._uniqueId, ...remainingUpcoming.map(s => s._uniqueId)];
+          draft.queue.shuffled = [];
+          draft.player.index = 0;
+          draft.player.playerNum = nextPlayerNum;
+          draft.player.status = newStatus;
+          if (pauseOnNext) draft.player.pauseOnNextSongEnd = false;
+          cleanupOrphaned(draft);
+        });
+        setStoreTimestampZero();
+
+        if (!isAuto) {
+          emitEvent('MEDIA_NEXT', { currentIndex: 0, nextIndex: 0 });
+        }
+
+        const afterState = storeObj.getState();
+        const peekAfter = window.__FEISHIN_PEEK_NEXT_SONG__(0, [nextQueued, ...remainingUpcoming], repeat);
+        const { player1, player2 } = getDualPlayerSongs(nextPlayerNum, nextQueued, peekAfter, repeat);
+        return {
+          currentSong: nextQueued,
+          index: 0,
+          nextSong: peekAfter,
+          num: nextPlayerNum,
+          player1,
+          player2,
+          previousSong: curSong,
+          queueLength: afterState.queue.default.length,
+          status: newStatus,
+        };
       }
 
-      const col = window.__FEISHIN_ACTIVE_COLLECTION__;
-      if (col && col.items && col.items.length > 0) {
-        const isShuffle = curStore.player?.shuffle === 'track' || curStore.player?.shuffle === 'album';
+      // CASO B: FIM DA FILA -> VOLTA PARA MODO LIVRE (ou continua em Modo Livre)
+      engine.mode = 'free';
+      engine.queuedIds.clear();
+      syncActiveCollectionGlobal();
 
-        let nextIdx;
-        if (isShuffle) {
-          if (!col.shuffledIndices || col.shuffledIndices.length !== col.items.length) {
-            col.shuffledIndices = generateShuffledIndices(col.items.length, col.currentIndex);
-            col.shuffledPointer = 0;
-          }
-          col.shuffledPointer = (col.shuffledPointer || 0) + 1;
-          if (col.shuffledPointer >= col.shuffledIndices.length) {
-            if (repeat === 'none') {
-              return typeof origMediaAutoNext === 'function' ? origMediaAutoNext.call(this) : null;
-            }
-            col.shuffledIndices = generateShuffledIndices(col.items.length, col.currentIndex);
-            col.shuffledPointer = 0;
-          }
-          nextIdx = col.shuffledIndices[col.shuffledPointer];
-        } else {
-          nextIdx = col.currentIndex + 1;
-          if (nextIdx >= col.items.length) {
-            if (repeat === 'none') {
-              return typeof origMediaAutoNext === 'function' ? origMediaAutoNext.call(this) : null;
-            }
-            nextIdx = 0;
-          }
-        }
-
-        col.history = col.history || [];
-        if (typeof col.currentIndex === 'number' && col.currentIndex >= 0) {
-          col.history.push(col.currentIndex);
-          if (col.history.length > 50) col.history.shift();
-        }
-
-        col.currentIndex = nextIdx;
-        const nextSong = col.items[nextIdx];
-        if (nextSong) {
-          return origAddToQueueByType.call(curStore, [nextSong], 'now', nextSong.id);
-        }
+      const col = ensureFreeCollectionFallback(curSong);
+      if (!col || !col.items || col.items.length === 0) {
+        return isAuto
+          ? (typeof origMediaAutoNext === 'function' ? origMediaAutoNext.call(curStore) : null)
+          : origMediaNext.call(curStore, toNextAlbum);
       }
 
-      return typeof origMediaAutoNext === 'function' ? origMediaAutoNext.call(this) : null;
+      const step = computeNextFreeIndex(col, repeat, !isAuto);
+      if (step.shouldStop || step.nextIndex < 0) {
+        engine.peekedFreeNext = null;
+        storeObj.setState((draft) => {
+          draft.player.status = 'stopped';
+          draft.player.playerNum = 1;
+          if (pauseOnNext) draft.player.pauseOnNextSongEnd = false;
+        });
+        setStoreTimestampZero();
+        emitEvent('PLAYER_STOP', { id: curSong?._uniqueId, index: 0, reset: true });
+        return {
+          currentSong: curSong,
+          index: 0,
+          nextSong: undefined,
+          num: 1,
+          player1: curSong,
+          player2: undefined,
+          previousSong: curSong,
+          queueLength: curStore.queue.default.length,
+          status: 'stopped',
+        };
+      }
+
+      pushHistory(curSong);
+      if (step.nextShuffled) col.shuffledIndices = step.nextShuffled;
+      if (typeof step.nextPointer === 'number') col.shuffledPointer = step.nextPointer;
+      col.currentIndex = step.nextIndex;
+      const nextRaw = col.items[step.nextIndex];
+
+      let nextFreeSong;
+      if (engine.peekedFreeNext && engine.peekedFreeNext.song?.id === nextRaw.id) {
+        nextFreeSong = engine.peekedFreeNext.song;
+      } else {
+        nextFreeSong = toQueueSong(Object.assign({}, nextRaw, { _uniqueId: undefined }));
+      }
+      engine.peekedFreeNext = null;
+
+      const newStatus = pauseOnNext ? 'paused' : 'playing';
+      const nextPlayerNum = isAuto ? (pauseOnNext ? prevPlayerNum : (prevPlayerNum === 1 ? 2 : 1)) : 1;
+
+      storeObj.setState((draft) => {
+        draft.queue.songs = { [nextFreeSong._uniqueId]: nextFreeSong };
+        draft.queue.default = [nextFreeSong._uniqueId];
+        draft.queue.shuffled = [];
+        draft.player.index = 0;
+        draft.player.playerNum = nextPlayerNum;
+        draft.player.status = newStatus;
+        if (pauseOnNext) draft.player.pauseOnNextSongEnd = false;
+      });
+      setStoreTimestampZero();
+
+      if (!isAuto) {
+        emitEvent('MEDIA_NEXT', { currentIndex: 0, nextIndex: 0 });
+      }
+
+      const peekAfter = window.__FEISHIN_PEEK_NEXT_SONG__(0, [nextFreeSong], repeat);
+      const { player1, player2 } = getDualPlayerSongs(nextPlayerNum, nextFreeSong, peekAfter, repeat);
+      return {
+        currentSong: nextFreeSong,
+        index: 0,
+        nextSong: peekAfter,
+        num: nextPlayerNum,
+        player1,
+        player2,
+        previousSong: curSong,
+        queueLength: 1,
+        status: newStatus,
+      };
+    }
+
+    const customMediaNext = function (toNextAlbum) {
+      return advancePlayback(false, toNextAlbum);
+    };
+
+    const customMediaAutoNext = function () {
+      return advancePlayback(true, false);
     };
 
     const customMediaPrevious = function (toPrevAlbum) {
       const curStore = storeObj.getState();
-      const currentIdx = curStore.player?.index ?? -1;
-      if (currentIdx > 0) {
+      const ts = window.__FEISHIN_TIME_STORE__?.getState?.()?.timestamp || 0;
+      if (ts > 10) {
         return origMediaPrevious.call(this, toPrevAlbum);
       }
-      const col = window.__FEISHIN_ACTIVE_COLLECTION__;
-      if (col && col.items && col.items.length > 0) {
-        col.history = col.history || [];
-        let prevIdx;
-        if (col.history.length > 0) {
-          prevIdx = col.history.pop();
-        } else {
-          prevIdx = (col.currentIndex - 1 + col.items.length) % col.items.length;
+
+      if (engine.mode === 'playlist') {
+        return origMediaPrevious.call(this, toPrevAlbum);
+      }
+
+      const upcoming = getUpcomingQueueItems(curStore);
+      let prevRaw = null;
+
+      if (engine.history.length > 0) {
+        prevRaw = engine.history.pop();
+        if (engine.freeCollection?.items?.length > 0 && prevRaw) {
+          const foundIdx = engine.freeCollection.items.findIndex(s => s.id === prevRaw.id);
+          if (foundIdx !== -1) engine.freeCollection.currentIndex = foundIdx;
         }
-        col.currentIndex = prevIdx;
-        const prevSong = col.items[prevIdx];
-        if (prevSong) {
-          return origAddToQueueByType.call(curStore, [prevSong], 'now', prevSong.id);
+      } else {
+        const col = ensureFreeCollectionFallback(curStore.getCurrentSong?.());
+        if (col && col.items && col.items.length > 0) {
+          const prevIdx = (Math.max(0, col.currentIndex) - 1 + col.items.length) % col.items.length;
+          col.currentIndex = prevIdx;
+          prevRaw = col.items[prevIdx];
         }
       }
+
+      if (prevRaw) {
+        const prevSong = toQueueSong(Object.assign({}, prevRaw, { _uniqueId: undefined }));
+        engine.peekedFreeNext = null;
+        storeObj.setState((draft) => {
+          draft.queue.songs[prevSong._uniqueId] = prevSong;
+          draft.queue.default = [prevSong._uniqueId, ...upcoming.map(s => s._uniqueId)];
+          draft.queue.shuffled = [];
+          draft.player.index = 0;
+          draft.player.playerNum = 1;
+          draft.player.status = 'playing';
+          cleanupOrphaned(draft);
+        });
+        setStoreTimestampZero();
+        emitEvent('MEDIA_PREV', { currentIndex: 0, prevIndex: 0 });
+        return;
+      }
+
       return origMediaPrevious.call(this, toPrevAlbum);
     };
 
-    store.addToQueueByType = customAddToQueueByType;
-    store.setQueue = customSetQueue;
-    store.mediaNext = customMediaNext;
-    store.mediaAutoNext = customMediaAutoNext;
-    store.mediaPrevious = customMediaPrevious;
+    const customMediaPlay = function (id) {
+      if (!id || engine.mode === 'playlist') {
+        if (!id) {
+          const curStore = storeObj.getState();
+          const upcoming = getUpcomingQueueItems(curStore);
+          if (!curStore.getCurrentSong?.() && upcoming.length > 0) {
+            return advancePlayback(false, false);
+          }
+        }
+        return origMediaPlay.apply(this, arguments);
+      }
+
+      const curStore = storeObj.getState();
+      const q = curStore.getQueueOrder ? curStore.getQueueOrder() : curStore.getQueue?.();
+      const items = q?.items || [];
+      const clicked = items.find(s => s._uniqueId === id);
+
+      if (clicked && engine.queuedIds.has(clicked._uniqueId)) {
+        const curSong = curStore.getCurrentSong?.();
+        pushHistory(curSong);
+        // Remove imediatamente da fila ao clicar para tocar
+        engine.queuedIds.delete(clicked._uniqueId);
+        const remainingUpcoming = items.filter((s, idx) => idx > curStore.player.index && s._uniqueId !== clicked._uniqueId && engine.queuedIds.has(s._uniqueId));
+        engine.mode = 'queue';
+        engine.peekedFreeNext = null;
+        syncActiveCollectionGlobal();
+
+        storeObj.setState((draft) => {
+          draft.queue.songs[clicked._uniqueId] = clicked;
+          draft.queue.default = [clicked._uniqueId, ...remainingUpcoming.map(s => s._uniqueId)];
+          draft.queue.shuffled = [];
+          draft.player.index = 0;
+          draft.player.playerNum = 1;
+          draft.player.status = 'playing';
+          cleanupOrphaned(draft);
+        });
+        setStoreTimestampZero();
+        emitEvent('PLAYER_PLAY', { id: clicked._uniqueId, index: 0 });
+        return;
+      }
+
+      return origMediaPlay.apply(this, arguments);
+    };
+
+    const customMediaPlayByIndex = function (idx) {
+      if (engine.mode === 'playlist') {
+        return origMediaPlayByIndex.apply(this, arguments);
+      }
+      const curStore = storeObj.getState();
+      const q = curStore.getQueueOrder ? curStore.getQueueOrder() : curStore.getQueue?.();
+      const upcoming = getUpcomingQueueItems(curStore);
+      if (upcoming[idx]?._uniqueId) {
+        return customMediaPlay.call(this, upcoming[idx]._uniqueId);
+      }
+      const rawItem = q?.items?.[idx];
+      if (rawItem?._uniqueId && engine.queuedIds.has(rawItem._uniqueId)) {
+        return customMediaPlay.call(this, rawItem._uniqueId);
+      }
+      return origMediaPlayByIndex.apply(this, arguments);
+    };
+
+    const customClearQueue = function () {
+      engine.queuedIds.clear();
+      engine.history = [];
+      engine.freeCollection = null;
+      engine.peekedFreeNext = null;
+      engine.mode = 'free';
+      syncActiveCollectionGlobal();
+      return origClearQueue.apply(this, arguments);
+    };
+
+    const customClearSelected = function (items) {
+      if (Array.isArray(items)) {
+        items.forEach(it => {
+          if (it?._uniqueId) engine.queuedIds.delete(it._uniqueId);
+        });
+      }
+      const res = origClearSelected.apply(this, arguments);
+      if (engine.queuedIds.size === 0 && engine.mode === 'queue') {
+        syncActiveCollectionGlobal();
+      }
+      return res;
+    };
+
+    const customMoveSelectedToTop = function (items) {
+      if (engine.mode === 'playlist') {
+        return origMoveSelectedToTop.apply(this, arguments);
+      }
+      const itemIds = (items || []).map(i => i._uniqueId);
+      storeObj.setState((draft) => {
+        const curId = draft.queue.default[0];
+        const rest = draft.queue.default.slice(1).filter(id => !itemIds.includes(id));
+        draft.queue.default = curId ? [curId, ...itemIds, ...rest] : [...itemIds, ...rest];
+        draft.player.index = 0;
+      });
+    };
+
+    const customMoveSelectedTo = function (items, targetUniqueId, edge) {
+      if (engine.mode === 'playlist') {
+        return origMoveSelectedTo.apply(this, arguments);
+      }
+      const res = origMoveSelectedTo.apply(this, arguments);
+      // Garante que a faixa atualmente tocando permaneça no índice 0
+      storeObj.setState((draft) => {
+        const curSong = draft.getCurrentSong?.();
+        if (curSong && draft.queue.default[0] !== curSong._uniqueId) {
+          const rest = draft.queue.default.filter(id => id !== curSong._uniqueId);
+          draft.queue.default = [curSong._uniqueId, ...rest];
+          draft.player.index = 0;
+        }
+      });
+      return res;
+    };
+
+    const customToggleShuffle = function () {
+      if (engine.mode === 'playlist') {
+        return origToggleShuffle.apply(this, arguments);
+      }
+      const cur = storeObj.getState();
+      const willBeShuffled = cur.player?.shuffle !== 'track';
+      storeObj.setState((draft) => {
+        draft.player.shuffle = willBeShuffled ? 'track' : 'none';
+        draft.queue.shuffled = [];
+      });
+      const col = engine.freeCollection;
+      if (col && Array.isArray(col.items)) {
+        col.isShuffle = willBeShuffled;
+        if (willBeShuffled) {
+          col.shuffledIndices = generateShuffledIndices(col.items.length, Math.max(0, col.currentIndex));
+          col.shuffledPointer = 0;
+        } else {
+          col.shuffledIndices = null;
+        }
+      }
+      engine.peekedFreeNext = null;
+    };
+
+    const customSetShuffle = function (shuffleVal) {
+      if (engine.mode === 'playlist') {
+        return origSetShuffle.apply(this, arguments);
+      }
+      const willBeShuffled = shuffleVal === 'track';
+      storeObj.setState((draft) => {
+        draft.player.shuffle = shuffleVal;
+        draft.queue.shuffled = [];
+      });
+      const col = engine.freeCollection;
+      if (col && Array.isArray(col.items)) {
+        col.isShuffle = willBeShuffled;
+        if (willBeShuffled) {
+          col.shuffledIndices = generateShuffledIndices(col.items.length, Math.max(0, col.currentIndex));
+          col.shuffledPointer = 0;
+        } else {
+          col.shuffledIndices = null;
+        }
+      }
+      engine.peekedFreeNext = null;
+    };
+
+    try {
+      if (!Object.isFrozen(store)) {
+        store.addToQueueByType = customAddToQueueByType;
+        store.addToQueueByUniqueId = customAddToQueueByUniqueId;
+        store.setQueue = customSetQueue;
+        store.mediaNext = customMediaNext;
+        store.mediaAutoNext = customMediaAutoNext;
+        store.mediaPrevious = customMediaPrevious;
+        store.mediaPlay = customMediaPlay;
+        store.mediaPlayByIndex = customMediaPlayByIndex;
+        store.clearQueue = customClearQueue;
+        store.clearSelected = customClearSelected;
+        store.moveSelectedToTop = customMoveSelectedToTop;
+        store.moveSelectedTo = customMoveSelectedTo;
+        store.toggleShuffle = customToggleShuffle;
+        store.setShuffle = customSetShuffle;
+      }
+    } catch (e) {}
 
     if (typeof storeObj.setState === 'function') {
       storeObj.setState({
         addToQueueByType: customAddToQueueByType,
+        addToQueueByUniqueId: customAddToQueueByUniqueId,
         setQueue: customSetQueue,
         mediaNext: customMediaNext,
         mediaAutoNext: customMediaAutoNext,
         mediaPrevious: customMediaPrevious,
+        mediaPlay: customMediaPlay,
+        mediaPlayByIndex: customMediaPlayByIndex,
+        clearQueue: customClearQueue,
+        clearSelected: customClearSelected,
+        moveSelectedToTop: customMoveSelectedToTop,
+        moveSelectedTo: customMoveSelectedTo,
+        toggleShuffle: customToggleShuffle,
+        setShuffle: customSetShuffle,
       });
     }
+
+    // Pré-aquece a lista completa em ordem alfabética + revalida em eventos de atualização
+    setTimeout(() => {
+      const hash = window.location.hash || '';
+      if (hash.includes('/library/songs') || hash === '' || hash === '#' || hash === '#/') {
+        ensureFullSongLibrary(false).catch(() => {});
+      }
+    }, 900);
+
+    window.addEventListener('feishin:refresh-library', () => {
+      engine.fullLibraryCache = null;
+      ensureFullSongLibrary(true).then((fullItems) => {
+        if (!fullItems || fullItems.length === 0) return;
+        const col = engine.freeCollection;
+        if (col && col.sortSignature) {
+          const curSong = storeObj.getState()?.getCurrentSong?.();
+          col.items = fullItems;
+          if (curSong) {
+            const idx = fullItems.findIndex(s => s.id === curSong.id);
+            if (idx !== -1) col.currentIndex = idx;
+          }
+          engine.peekedFreeNext = null;
+          syncActiveCollectionGlobal();
+        }
+      }).catch(() => {});
+    });
+
+    window.addEventListener('feishin:local-mode-change', () => {
+      engine.fullLibraryCache = null;
+      engine.peekedFreeNext = null;
+      ensureFullSongLibrary(true).catch(() => {});
+    });
   }
 
   if (document.readyState === 'loading') {

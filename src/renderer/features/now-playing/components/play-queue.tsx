@@ -59,7 +59,13 @@ export const PlayQueue = forwardRef<ItemListHandle, QueueProps>(
 
         useEffect(() => {
             const setQueue = () => {
-                const queue = getQueue() || { groups: [], items: [] };
+                const rawQueue = getQueue() || { groups: [], items: [] };
+                const displayFn =
+                    typeof window !== 'undefined'
+                        ? (window as any).__FEISHIN_GET_DISPLAY_QUEUE__
+                        : undefined;
+                const queue =
+                    typeof displayFn === 'function' ? displayFn(rawQueue) || rawQueue : rawQueue;
 
                 setData(queue.items);
 
