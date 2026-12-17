@@ -13,7 +13,7 @@ export const getOptimizedDPR = () => {
   if (typeof window !== 'undefined') {
     try {
       const override = localStorage.getItem('feishin_shader_dpr');
-      if (override === 'high') return Math.min(window.devicePixelRatio || 1, 1.5);
+      if (override === 'high') return ((typeof window !== 'undefined' && window.devicePixelRatio > 1.5) ? 0.5 : 0.65);
       const parsed = override ? parseFloat(override) : NaN;
       if (Number.isFinite(parsed) && parsed >= 0.25 && parsed <= 2) return parsed;
     } catch (e) {}
@@ -23,7 +23,7 @@ export const getOptimizedDPR = () => {
       // Shaders ficam sob Liquid Glass blur: 0.5x em Retina (~56% menos fragmentos que 0.75x) e visual idêntico
       return dpr > 1.5 ? 0.5 : 0.65;
     }
-    if (dpr > 1.5) return 0.65;
+    if (dpr > 1.5) return 0.5;
     return 0.85;
   }
   return 0.5;
@@ -494,7 +494,7 @@ function initSideRays(ctn, opts = {}) {
   const renderer = new Renderer({
     dpr: getOptimizedDPR(),
     alpha: true
-  });
+  , antialias: false, powerPreference: 'low-power'});
   const gl = renderer.gl;
   gl.canvas.style.width = '100%';
   gl.canvas.style.height = '100%';
@@ -1445,7 +1445,7 @@ function initSoftAurora(container, opts = {}) {
   }
   `;
 
-  const renderer = new Renderer({ dpr: getOptimizedDPR(), alpha: true, premultipliedAlpha: false });
+  const renderer = new Renderer({ dpr: getOptimizedDPR(), alpha: true, premultipliedAlpha: false , antialias: false, powerPreference: 'low-power'});
   const gl = renderer.gl;
   gl.clearColor(0, 0, 0, 0);
   const canvas = gl.canvas;
@@ -1652,7 +1652,7 @@ function initParticles(container, opts = {}) {
     dpr: getOptimizedDPR(),
     depth: false,
     alpha: true
-  });
+  , antialias: false, powerPreference: 'low-power'});
   const gl = renderer.gl;
   gl.clearColor(0, 0, 0, 0);
   const canvas = gl.canvas;
@@ -1959,7 +1959,7 @@ function initGhostFibers(container, opts = {}) {
     dpr: getOptimizedDPR(),
     alpha: false,
     antialias: false
-  });
+  , powerPreference: 'low-power'});
   const gl = renderer.gl;
   const canvas = gl.canvas;
   canvas.style.position = 'absolute';
@@ -2378,7 +2378,7 @@ function initDarkVeil(ctn, opts = {}) {
   const renderer = new Renderer({
     dpr: getOptimizedDPR(),
     alpha: true
-  });
+  , antialias: false, powerPreference: 'low-power'});
 
   const gl = renderer.gl;
   gl.canvas.style.width = '100%';
@@ -3208,7 +3208,7 @@ function initWebThreads(container, opts = {}) {
   const renderer = new Renderer({
     webgl: 2, alpha: true, premultipliedAlpha: true, antialias: false,
     dpr: getOptimizedDPR()
-  });
+  , powerPreference: 'low-power'});
   const gl = renderer.gl;
   gl.clearColor(0, 0, 0, 0);
   const canvas = gl.canvas;
@@ -3420,7 +3420,7 @@ function initTopography(container, opts = {}) {
   const renderer = new Renderer({
     webgl: 2, alpha: true, premultipliedAlpha: true, antialias: false,
     dpr: getOptimizedDPR()
-  });
+  , powerPreference: 'low-power'});
   const gl = renderer.gl;
   gl.clearColor(0, 0, 0, 0);
   const canvas = gl.canvas;
@@ -4984,7 +4984,7 @@ function initPlasma(container, opts = {}) {
   }
   `;
 
-  const renderer = new Renderer({ alpha: true, antialias: false, dpr: getOptimizedDPR() });
+  const renderer = new Renderer({ alpha: true, antialias: false, dpr: getOptimizedDPR() , powerPreference: 'low-power'});
   const gl = renderer.gl;
   const canvas = gl.canvas;
   canvas.style.position = 'absolute';
@@ -6347,7 +6347,7 @@ function initOrb(container, opts = {}) {
     }
   `;
 
-  const renderer = new Renderer({ dpr: getOptimizedDPR(), alpha: true, premultipliedAlpha: false });
+  const renderer = new Renderer({ dpr: getOptimizedDPR(), alpha: true, premultipliedAlpha: false , antialias: false, powerPreference: 'low-power'});
   const gl = renderer.gl;
   gl.clearColor(0, 0, 0, 0);
   const canvas = gl.canvas;
@@ -6570,7 +6570,7 @@ function initPrism(container, opts = {}) {
   }
   `;
 
-  const renderer = new Renderer({ alpha: true, antialias: false, dpr: getOptimizedDPR() });
+  const renderer = new Renderer({ alpha: true, antialias: false, dpr: getOptimizedDPR() , powerPreference: 'low-power'});
   const gl = renderer.gl;
   const canvas = gl.canvas;
   canvas.style.position = 'absolute';
@@ -6753,7 +6753,7 @@ function initPrismaticBurst(container, opts = {}) {
   }
   `;
 
-  const renderer = new Renderer({ alpha: false, antialias: false, dpr: getOptimizedDPR() });
+  const renderer = new Renderer({ alpha: false, antialias: false, dpr: getOptimizedDPR() , powerPreference: 'low-power'});
   const gl = renderer.gl;
   const canvas = gl.canvas;
   canvas.style.position = 'absolute';
@@ -8232,7 +8232,7 @@ void main() {
 }
 `;
 
-  const renderer = new Renderer({ alpha: true, premultipliedAlpha: false, dpr: getOptimizedDPR() });
+  const renderer = new Renderer({ alpha: true, premultipliedAlpha: false, dpr: getOptimizedDPR() , antialias: false, powerPreference: 'low-power'});
   const gl = renderer.gl;
   gl.clearColor(0, 0, 0, 0);
 
@@ -8379,7 +8379,7 @@ function initRippleGrid(container, opts = {}) {
   const renderer = new Renderer({
     dpr: getOptimizedDPR(),
     alpha: true
-  });
+  , antialias: false, powerPreference: 'low-power'});
   const gl = renderer.gl;
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -9019,7 +9019,7 @@ void main() {
 }
 `;
 
-  const renderer = new THREE_LIB.WebGLRenderer({ alpha: true });
+  const renderer = new THREE_LIB.WebGLRenderer({ alpha: true , antialias: false, powerPreference: 'low-power'});
   renderer.setClearColor(0x000000, 0);
   renderer.setPixelRatio(getOptimizedDPR());
   renderer.domElement.style.width = '100%';
@@ -9833,7 +9833,7 @@ function initLineWaves(container, opts = {}) {
     ];
   }
 
-  const renderer = new Renderer({ alpha: true, premultipliedAlpha: false, dpr: getOptimizedDPR() });
+  const renderer = new Renderer({ alpha: true, premultipliedAlpha: false, dpr: getOptimizedDPR() , antialias: false, powerPreference: 'low-power'});
   const gl = renderer.gl;
   gl.clearColor(0, 0, 0, 0);
 
@@ -10112,13 +10112,13 @@ function initAcidSquares(ctn, opts = {}) {
   const renderer = new Renderer({
     webgl: 2, alpha: true, premultipliedAlpha: true, antialias: false,
     dpr: 1
-  });
+  , powerPreference: 'low-power'});
   const gl = renderer.gl; gl.clearColor(0, 0, 0, 0);
   const canvas = gl.canvas; canvas.style.width = '100%'; canvas.style.height = '100%'; canvas.style.display = 'block';
   ctn.appendChild(canvas);
 
   const geometry = new Triangle(gl);
-  const uStepsVal = detail === 'low' ? 20 : detail === 'high' ? 48 : 32;
+  const uStepsVal = detail === 'low' ? 16 : detail === 'high' ? 30 : 24;
 
   const vert = `#version 300 es
   in vec2 position; void main() { gl_Position = vec4(position, 0.0, 1.0); }`;
@@ -10147,7 +10147,7 @@ function initAcidSquares(ctn, opts = {}) {
     float spread = clamp(uSpread, 0.05, 0.6); float stepSize = max(uStepSize, 0.0005);
     float glowGain = max(uGlow, 0.0); vec3 tOffset = vec3(0.0, dent, travel);
     vec3 p = vec3(0.0); float s = 0.0; float glow = 0.0;
-    for (int i = 0; i < 64; i++) {
+    for (int i = 0; i < 32; i++) {
       if (float(i) >= uSteps) break;
       p += vec3(dir * s, s); vec3 q = p + tOffset;
       s += density - length(q.xz) + length(ceil(q).xy);
@@ -10248,7 +10248,7 @@ function initMoltenMetal(ctn, opts = {}) {
   const renderer = new Renderer({
     webgl: 2, alpha: true, premultipliedAlpha: true, antialias: false,
     dpr: 1
-  });
+  , powerPreference: 'low-power'});
   const gl = renderer.gl; gl.clearColor(0, 0, 0, 0);
   const canvas = gl.canvas; canvas.style.width = '100%'; canvas.style.height = '100%'; canvas.style.display = 'block';
   ctn.appendChild(canvas);
@@ -10361,7 +10361,7 @@ function initLightTunnel(ctn, opts = {}) {
   const renderer = new Renderer({
     webgl: 2, alpha: true, premultipliedAlpha: true, antialias: false,
     dpr: 1
-  });
+  , powerPreference: 'low-power'});
   const gl = renderer.gl; gl.clearColor(0, 0, 0, 0);
   const canvas = gl.canvas; canvas.style.width = '100%'; canvas.style.height = '100%'; canvas.style.display = 'block';
   ctn.appendChild(canvas);
