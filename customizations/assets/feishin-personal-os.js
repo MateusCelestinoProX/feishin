@@ -3785,31 +3785,49 @@ window.feishinRefreshLibrary = function(reason = 'sync') {
 
     let serverUrl = '';
     let ndToken = '';
+    let subCred = '';
     try {
       const auth = JSON.parse(localStorage.getItem('store_authentication') || '{}');
-      serverUrl = auth?.state?.currentServer?.url || '';
-      ndToken = auth?.state?.currentServer?.ndCredential || auth?.state?.currentServer?.token || '';
+      const cs = auth?.state?.currentServer;
+      serverUrl = cs?.url || '';
+      ndToken = cs?.ndCredential || cs?.token || '';
+      subCred = cs?.credential || '';
     } catch (e) {}
 
-    if (!serverUrl || (!ndToken && !window.__FEISHIN_ENGINE_TOKEN__)) {
+    if (!serverUrl || !ndToken || !subCred) {
+      const stSrv = window.__FEISHIN_AUTH_STORE__?.getState?.()?.currentServer || window.__FEISHIN_LIVE_SERVER__;
+      if (!serverUrl && stSrv?.url) serverUrl = stSrv.url;
+      if (!ndToken && (stSrv?.ndCredential || stSrv?.token)) ndToken = stSrv.ndCredential || stSrv.token;
+      if (!subCred && stSrv?.credential) subCred = stSrv.credential;
+    }
+
+    if (!serverUrl || (!ndToken && !subCred && !window.__FEISHIN_ENGINE_TOKEN__)) {
       timer = setTimeout(connect, 2500);
       return;
     }
 
     const cleanUrl = serverUrl.replace(/\/$/, '');
     let eventsUrl = `${cleanUrl}/api/engine/events`;
-    if (!window.__FEISHIN_ENGINE_TOKEN__ && ndToken) {
-      eventsUrl += `?nd_token=${encodeURIComponent(ndToken)}`;
+    if (!window.__FEISHIN_ENGINE_TOKEN__) {
+      if (ndToken) eventsUrl += `?nd_token=${encodeURIComponent(ndToken)}`;
+      else if (subCred) eventsUrl += `?subsonic_cred=${encodeURIComponent(subCred)}`;
     }
 
     try {
+      window.__PERSONAL_OS_SSE_ACTIVE__ = true;
       sse = new EventSource(eventsUrl);
+
+      const emitLocalSse = (type, data) => {
+        try {
+          window.dispatchEvent(new CustomEvent('feishin:sse-event', { detail: { type, data } }));
+        } catch (err) {}
+      };
 
       const onSyncEvent = (e) => {
         console.log(`[PersonalOS SSE] Evento ${e.type} recebido:`, e.data);
+        emitLocalSse(e.type, e.data);
         window.feishinRefreshLibrary(e.type);
         setTimeout(() => window.feishinRefreshLibrary(e.type), 1500);
-        setTimeout(() => window.feishinRefreshLibrary(e.type), 3500);
       };
 
       sse.addEventListener('track_uploaded', onSyncEvent);
@@ -3819,6 +3837,7 @@ window.feishinRefreshLibrary = function(reason = 'sync') {
       sse.addEventListener('track_deleted', onSyncEvent);
       sse.addEventListener('chronology_updated', onSyncEvent);
       sse.addEventListener('tags_updated', (e) => {
+        emitLocalSse('tags_updated', e.data);
         try {
           const payload = e.data ? JSON.parse(e.data) : null;
           if (window.TagsEngine?.syncFromServer) {

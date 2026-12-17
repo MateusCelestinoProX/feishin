@@ -8,6 +8,9 @@
 // ==========================================================================
 
 (function() {
+  if (typeof window === 'undefined') return;
+  if (window.__FEISHIN_TAGS_ENGINE_LOADED__) return;
+  window.__FEISHIN_TAGS_ENGINE_LOADED__ = true;
   console.log('[Tags Engine] Inicializando Sistema de Tags no Feishin...');
 
   // 1. PRESET HERO IMAGES (Alta Resolução & Temas Visuais)
@@ -55,27 +58,32 @@
     getEngineAuth() {
       let url = '';
       let token = '';
+      let cred = '';
       try {
         const auth = JSON.parse(localStorage.getItem('store_authentication') || '{}');
-        url = auth?.state?.currentServer?.url || '';
-        token = auth?.state?.currentServer?.ndCredential || auth?.state?.currentServer?.token || '';
+        const cs = auth?.state?.currentServer;
+        url = cs?.url || '';
+        token = cs?.ndCredential || cs?.token || '';
+        cred = cs?.credential || '';
       } catch (e) {}
-      if (!url || !token) {
+      if (!url || !token || !cred) {
         const st = window.__FEISHIN_AUTH_STORE__?.getState?.();
         const srv = st?.currentServer || Object.values(st?.serverList || {})[0] || window.__FEISHIN_LIVE_SERVER__;
         if (!url && srv?.url) url = srv.url;
         if (!token && (srv?.ndCredential || srv?.token)) token = srv.ndCredential || srv.token;
+        if (!cred && srv?.credential) cred = srv.credential;
       }
       const headers = { 'Accept': 'application/json', 'Content-Type': 'application/json' };
       if (token) headers['X-ND-Token'] = token;
+      if (cred) headers['X-Subsonic-Cred'] = cred;
       if (window.__FEISHIN_ENGINE_TOKEN__) headers['X-Engine-Token'] = window.__FEISHIN_ENGINE_TOKEN__;
-      return { url: url ? url.replace(/\/$/, '') : '', token, headers };
+      return { url: url ? url.replace(/\/$/, '') : '', token, cred, headers };
     }
 
     async syncFromServer(sourceClientId = null) {
       if (sourceClientId && sourceClientId === this.clientId) return;
-      const { url, token, headers } = this.getEngineAuth();
-      if (!url || (!token && !window.__FEISHIN_ENGINE_TOKEN__)) return;
+      const { url, token, cred, headers } = this.getEngineAuth();
+      if (!url || (!token && !cred && !window.__FEISHIN_ENGINE_TOKEN__)) return;
       try {
         const res = await fetch(`${url}/api/engine/tags`, { headers, signal: AbortSignal.timeout(5000) });
         if (!res.ok) return;
@@ -101,8 +109,8 @@
     pushToServer() {
       clearTimeout(this._pushTimer);
       this._pushTimer = setTimeout(async () => {
-        const { url, token, headers } = this.getEngineAuth();
-        if (!url || (!token && !window.__FEISHIN_ENGINE_TOKEN__)) return;
+        const { url, token, cred, headers } = this.getEngineAuth();
+        if (!url || (!token && !cred && !window.__FEISHIN_ENGINE_TOKEN__)) return;
         try {
           await fetch(`${url}/api/engine/tags`, {
             method: 'POST',

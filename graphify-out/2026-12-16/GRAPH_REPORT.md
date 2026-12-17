@@ -1,16 +1,16 @@
-# Graph Report - feishin  (2026-12-15)
+# Graph Report - feishin  (2026-12-16)
 
 ## Corpus Check
-- 1159 files · ~1,566,881 words
+- 1159 files · ~1,810,903 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 16975 nodes · 41098 edges · 584 communities (403 shown, 122 thin omitted)
-- Extraction: 87% EXTRACTED · 13% INFERRED · 0% AMBIGUOUS · INFERRED: 5185 edges (avg confidence: 0.85)
+- 16988 nodes · 41155 edges · 584 communities (408 shown, 117 thin omitted)
+- Extraction: 87% EXTRACTED · 13% INFERRED · 0% AMBIGUOUS · INFERRED: 5186 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `39ee84cf`
+- Built from commit: `14f416bb`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -21,10 +21,10 @@
 - react-i18next
 - react-router
 - custom/three.min.js
-- Al
+- Ts
 - clsx
 - assets/three.min.js
-- .toJSON
+- .constructor
 - Lt
 - vt
 - is-electron
@@ -32,8 +32,8 @@
 - sn
 - @mantine/modals
 - settings.store.ts
+- constructor
 - ws
-- ds
 - _
 - $_
 - jellyfin-types.ts
@@ -45,11 +45,11 @@
 - columns/index.ts
 - assets/webgl-backgrounds.js
 - Lt
-- kde
+- mL
 - .toLowerCase
 - custom/webgl-backgrounds.js
-- e
-- kP
+- constructor
+- SP
 - @tanstack/react-query
 - dependencies
 - U
@@ -58,10 +58,10 @@
 - q
 - .lt
 - navidrome-types.ts
-- U
+- zt
 - pt
-- V
-- jc
+- .applyMatrix4
+- en
 - FeishinCDP
 - player.store.ts
 - tn
@@ -73,10 +73,10 @@
 - At
 - main/index.ts
 - At
-- assets/feishin-tags-engine.js
+- TagsEngine
 - custom/feishin-tags-engine.js
 - item-table-list-context.tsx
-- sn
+- .applyMatrix4
 - scripts
 - dlna/index.ts
 - preload/utils.ts
@@ -87,7 +87,7 @@
 - .toJSON
 - sidebar-play-queue.tsx
 - AppTheme
-- en
+- sn
 - pt
 - electron
 - fa
@@ -96,11 +96,11 @@
 - TableColumn
 - format.tsx
 - mCe
-- W
+- .update
 - xc
 - visualizer-settings-form.tsx
 - q
-- sr
+- it
 - se
 - Lc
 - remote/index.ts
@@ -108,33 +108,33 @@
 - has
 - AppRoute
 - ks
-- bt
+- .constructor
 - ks
 - lyrics/index.ts
 - tn
 - se
 - use-github-releases.ts
 - env-settings-overrides.ts
-- navidrome-api.ts
+- zod
 - Lc
 - album-artist-detail-content.tsx
-- .copy
+- sr
 - xc
 - 🛡️ Relatório Técnico de Incidente, Auditoria e Blindagem da Biblioteca Musical
 - FeishinTrackEditor
 - jr
 - context-menu.tsx
 - assets/feishin-recently-added.js
-- .copy
+- V
 - custom/feishin-recently-added.js
 - tn
 - animation-props.ts
 - gs
 - .z
-- oo
+- Ho
 - .toString
 - types/types.ts
-- nn
+- i0t
 - assets/music-analytics.js
 - vite.kuromoji-plugin.ts
 - player/index.ts
@@ -143,7 +143,7 @@
 - ._parse
 - ServerFeature
 - ar
-- it
+- W
 - item-table-list-column.tsx
 - item-list-state.ts
 - find
@@ -153,7 +153,7 @@
 - custom-themes/index.ts
 - ar
 - .z
-- oL
+- oVe
 - NDSongListSort
 - SongListSort
 - FeishinTrackEditor
@@ -164,10 +164,10 @@
 - lyrics-utils.ts
 - lyrics-api.ts
 - DragTarget
-- .intersectMeshes
+- iW
 - i18next
 - icon.tsx
-- react-error-boundary
+- oL
 - BindingActions
 - shared/utils.ts
 - app.store.ts
@@ -187,18 +187,18 @@
 - events.ts
 - jellyfin-normalize.ts
 - kot
-- subsonic-controller.ts
+- jellyfin-controller.ts
 - Custom Themes
 - use-radio-player.ts
 - @mantine/hooks
 - AlphabetScrubber
-- local-settings.ts
+- Ni
 - list-sort-by-dropdown.tsx
 - favorite-optimistic-updates.ts
 - PlayerItem
 - subsonic-normalize.ts
 - image.tsx
-- bt
+- .dispatchEvent
 - mr
 - album-detail-content.tsx
 - utils/logger.ts
@@ -207,8 +207,8 @@
 - paths
 - yN
 - .resolve
-- pt
-- zl
+- W
+- preload/mpris.ts
 - eq-settings.tsx
 - play-button-group.tsx
 - SidebarItem
@@ -222,21 +222,21 @@
 - le
 - V
 - lyric-conversion.ts
-- jellyfin-controller.ts
+- item-card-controls.tsx
 - NDAlbumListSort
 - Agent skills
 - compilerOptions
-- W
+- pt
 - .catch
 - playlist-detail-song-list-content.tsx
-- react-window-v2
+- expanded-album-list-item.tsx
 - context-menu-controller.tsx
-- initRadar
+- furigana.ts
 - playlist-query-builder.tsx
 - dropdown-menu.tsx
 - album-artist-list-content.tsx
 - artist-list-content.tsx
-- zt
+- .copy
 - item-detail-list.tsx
 - nct
 - .update
@@ -246,7 +246,7 @@
 - grid-carousel-v2.tsx
 - c
 - jukebox-player-engine.tsx
-- memoized-cell-router.tsx
+- dlna-cast-button.tsx
 - auth.store.ts
 - query-params.ts
 - JFSongListSort
@@ -261,8 +261,8 @@
 - genre-list-content.tsx
 - playlist-list-content.tsx
 - sJ
-- full-screen-player.tsx
-- i0t
+- Qw
+- kP
 - iWe
 - use-scan-status.ts
 - sidebar-playlist-list.tsx
@@ -279,7 +279,7 @@
 - components/audio-players.tsx
 - use-scrobble.ts
 - playlists/utils.ts
-- item-grid-list.tsx
+- app-menu.tsx
 - shuffle-all-modal.tsx
 - custom-themes.store.ts
 - AlbumListSortType
@@ -289,7 +289,7 @@
 - Ponytail
 - Commits
 - initTrayBridge
-- use-discord-rpc.ts
+- Gc
 - yit
 - wJ
 - eWe
@@ -302,7 +302,7 @@
 - left-sidebar.tsx
 - menu.ts
 - isShuffleEnabled
-- joined-artists.tsx
+- sct
 - AlbumGroupItem
 - sleep-timer.store.ts
 - JFAlbumListSort
@@ -311,14 +311,14 @@
 - Frontend
 - assets/feishin-delete-engine.js
 - use-furigana-lyrics.ts
-- action-sheet.tsx
+- main/logger.ts
 - player/utils.ts
 - renderer/assets/assets.d.ts
 - 2. Resultados da Auditoria
-- cJ
+- navidrome-api.ts
 - item-detail-list/utils.ts
 - karaoke-lyric-line.tsx
-- zod
+- item-image.tsx
 - item-list-infinite-loader.ts
 - timestamp.store.ts
 - zustand
@@ -342,12 +342,12 @@
 - core/index.ts
 - window-bounds.ts
 - play-row-from-list.ts
-- expanded-list-item.tsx
+- mW
 - lyrics-scroll.ts
-- item-list-paginated-loader.ts
+- subsonic-structured-lyrics.ts
 - sleep-timer-button.tsx
-- album-list-header.tsx
-- query-builder-option.tsx
+- feature-carousel.tsx
+- list-filters.tsx
 - theme-settings.tsx
 - JFAlbumArtistListSort
 - JFArtistListSort
@@ -362,18 +362,18 @@
 - Mantine
 - auto-dj-albums.ts
 - lct
-- playlist-query-editor.tsx
+- favorites-content.tsx
 - cje
 - Play
 - get-row-play-control-column.ts
 - album-infinite-carousel.tsx
 - custom/feishin-delete-engine.js
-- artist-settings.tsx
+- auto-dj-songs.ts
 - 🧭 Samsung Music Chronology Engine — Arquitetura de Preservação Perpétua
 - nje
 - full-screen-player.store.ts
 - Dm
-- generateNoiseTexture
+- player-filter-settings.tsx
 - assets/feishin-mobile-enhancer.js
 - Gy
 - lye
@@ -381,19 +381,21 @@
 - ArtistItem
 - custom/feishin-mobile-enhancer.js
 - JFPlaylistListSort
-- gt
+- window-controls.tsx
 - xL
-- button.tsx
+- album-artist-infinite-carousel.tsx
 - apply_customizations.py
 - zip.ts
-- ssdp-discovery.ts
-- sanitize.ts
+- playlist-infinite-carousel.tsx
+- dje
 - service-worker.ts
 - 🛠️ Como Executar e Compilar
 - tb
 - item-table-list/columns/date-column.tsx
 - motion/index.tsx
 - use-remote-library.tsx
+- dge
+- J5t
 - use-player-events.ts
 - split-word-cue.ts
 - use-artist-albums-grouped.ts
@@ -402,7 +404,6 @@
 - library-header.tsx
 - use-row-play-control.ts
 - command-palette.tsx
-- o1e
 - list-sort-order-toggle-button.tsx
 - Platform
 - DiscordLinkType
@@ -434,7 +435,7 @@
 - bze
 - list-select-filter.tsx
 - use-list-filter-persistence.ts
-- o
+- i
 - global.d.ts
 - BarAlign
 - DiscordDisplayType
@@ -464,7 +465,6 @@
 - server-lock.ts
 - initPlayerKillSwitch
 - PlayerState
-- ListPaginationType
 - nye
 - JellyfinExtensions
 - JFGenreListSort
@@ -548,7 +548,7 @@
 }
 
 ## God Nodes (most connected - your core abstractions)
-1. `$_` - 2873 edges
+1. `$_` - 2874 edges
 2. `c()` - 599 edges
 3. `react` - 521 edges
 4. `n()` - 484 edges
@@ -566,20 +566,20 @@
   src/renderer/assets/custom/three.min.js → customizations/assets/index-C3w9ueFE.js
 - `jn()` --indirect_call--> `zn()`  [INFERRED]
   src/renderer/assets/custom/three.min.js → customizations/assets/index-C3w9ueFE.js
-- `jn()` --indirect_call--> `Gn()`  [INFERRED]
-  src/renderer/assets/custom/three.min.js → customizations/assets/index-C3w9ueFE.js
 - `update()` --indirect_call--> `wc()`  [INFERRED]
   src/renderer/assets/custom/three.min.js → customizations/assets/index-C3w9ueFE.js
+- `getButtonLockState()` --indirect_call--> `DP()`  [INFERRED]
+  src/main/features/core/dlna/soap-client.ts → customizations/assets/index-C3w9ueFE.js
 
 ## Import Cycles
-- 4-file cycle: `src/main/features/core/dlna/index.ts -> src/main/index.ts -> src/main/features/index.ts -> src/main/features/core/index.ts -> src/main/features/core/dlna/index.ts`
 - 4-file cycle: `src/main/features/core/index.ts -> src/main/features/core/player/index.ts -> src/main/index.ts -> src/main/features/index.ts -> src/main/features/core/index.ts`
+- 4-file cycle: `src/main/features/core/dlna/index.ts -> src/main/index.ts -> src/main/features/index.ts -> src/main/features/core/index.ts -> src/main/features/core/dlna/index.ts`
 
-## Communities (584 total, 122 thin omitted)
+## Communities (584 total, 117 thin omitted)
 
 ### Community 0 - "react"
 Cohesion: 0.01
-Nodes (104): react, /@/renderer/features/settings/components/settings-header, FadeInProps, AddToPlaylistSheetProps, TrackActionSheetProps, TrackActionSheetView, UseInfiniteScrollOptions, UseLongPressHandlers (+96 more)
+Nodes (113): react, /@/renderer/features/settings/components/settings-header, ActionSheetHeaderProps, ActionSheetItemProps, ActionSheetProps, FadeInProps, AddToPlaylistSheetProps, TrackActionSheetProps (+105 more)
 
 ### Community 1 - "domain-types.ts"
 Cohesion: 0.01
@@ -587,79 +587,79 @@ Nodes (247): AddToPlaylistArgs, AddToPlaylistBody, AddToPlaylistQuery, AddToPlay
 
 ### Community 2 - "@mantine/core"
 Cohesion: 0.01
-Nodes (109): @mantine/core, ThumbnailProps, WrappedProps, JellyfinQuickConnectButtonProps, @emotion/react, GREY, AccordionProps, ActionIcon (+101 more)
+Nodes (115): @mantine/core, ThumbnailProps, WrappedProps, JellyfinQuickConnectButtonProps, @emotion/react, GREY, AccordionProps, ActionIcon (+107 more)
 
 ### Community 3 - "react-i18next"
 Cohesion: 0.01
-Nodes (76): react-i18next, DragPreview, DragPreviewProps, getItemName(), controls, AddArgs, DeleteArgs, FilterGroup (+68 more)
+Nodes (74): react-error-boundary, react-i18next, DragPreview, DragPreviewProps, getItemName(), controls, AddArgs, DeleteArgs (+66 more)
 
 ### Community 4 - "react-router"
 Cohesion: 0.01
-Nodes (56): react-router, Tab, TABS, CarouselItemProps, containerVariants, FeatureCarousel(), FeatureCarouselProps, getItemsPerRow() (+48 more)
+Nodes (55): react-router, Tab, TABS, CarouselItemProps, containerVariants, itemVariants, SingleFeatureCarouselProps, itemTypeMapping (+47 more)
 
 ### Community 5 - "custom/three.min.js"
 Cohesion: 0.02
-Nodes (93): Vr(), Ah, _allocateTargets(), ao(), _applyPMREM(), Ba, bind(), _blur() (+85 more)
+Nodes (87): Vr(), Ah, _allocateTargets(), ao(), _applyPMREM(), Ba, bind(), bindSkeletons() (+79 more)
 
-### Community 6 - "Al"
+### Community 6 - "Ts"
 Cohesion: 0.05
-Nodes (59): _4(), Bw(), c4(), eA(), g2(), hR(), iA(), iS() (+51 more)
+Nodes (60): _A(), Bw(), D4(), E2(), g2(), Gd(), Ik(), iS() (+52 more)
 
 ### Community 7 - "clsx"
 Cohesion: 0.01
-Nodes (72): clsx, react-dom, ListRowProps, PlayerImageProps, containerProps, createExpandHandler(), createFavoriteHandler(), createMoreHandler() (+64 more)
+Nodes (66): clsx, react-dom, ListRowProps, PlayerImageProps, ImageColumn, RowIndexColumn, TitleArtistColumn, TitleColumn (+58 more)
 
 ### Community 8 - "assets/three.min.js"
 Cohesion: 0.02
-Nodes (97): _a, Ah, _allocateTargets(), ao(), _applyPMREM(), Ba, bi(), bind() (+89 more)
+Nodes (90): _a, Ah, _allocateTargets(), ao(), _applyPMREM(), Ba, _blur(), br() (+82 more)
 
-### Community 9 - ".toJSON"
-Cohesion: 0.04
-Nodes (9): ac, Al, r(), el, Ll, ml, nl, Rl (+1 more)
+### Community 9 - ".constructor"
+Cohesion: 0.02
+Nodes (18): Aa, ac, Al, r(), clone(), n(), dl, el (+10 more)
 
 ### Community 10 - "Lt"
 Cohesion: 0.02
-Nodes (17): ze, ai, as(), copy(), ec, S(), s(), A() (+9 more)
+Nodes (17): ze, as(), copy(), ec, S(), A(), is(), je (+9 more)
 
 ### Community 11 - "vt"
 Cohesion: 0.03
-Nodes (6): bl, dc, fl, gl, C(), vt
+Nodes (4): bl, fl, gl, vt
 
 ### Community 12 - "is-electron"
 Cohesion: 0.02
-Nodes (82): /@/shared/components/icon/icon, /@/renderer/features/settings/components/playback/mpv-settings, is-electron, DownloadActionProps, ShowInFileExplorerActionProps, SongPathProps, SERVER_ICONS, SERVER_NAMES (+74 more)
+Nodes (81): /@/renderer/features/settings/components/playback/mpv-settings, is-electron, DownloadActionProps, ShowInFileExplorerActionProps, ActivityState, ActivityTrigger, DiscordRpcHook(), DiscordRpcHookInner() (+73 more)
 
 ### Community 13 - "subsonic-types.ts"
 Cohesion: 0.02
 Nodes (122): album, albumArtist, albumArtistList, albumInfo, albumInfoParameters, albumList, albumListEntry, albumListParameters (+114 more)
 
 ### Community 14 - "sn"
-Cohesion: 0.04
-Nodes (13): aa, an, cn, dn, fn, hn, la, ln (+5 more)
+Cohesion: 0.05
+Nodes (11): an, cn, dn, fn, hn, ln, on, pn (+3 more)
 
 ### Community 15 - "@mantine/modals"
 Cohesion: 0.02
-Nodes (43): @mantine/modals, AddToPlaylistActionProps, DeletePlaylistActionProps, DeleteSongActionProps, EditMetadataActionProps, GetInfoActionProps, RemoveFromPlaylistActionProps, ShareActionProps (+35 more)
+Nodes (50): @mantine/modals, AddToPlaylistActionProps, DeletePlaylistActionProps, DeleteSongActionProps, EditMetadataActionProps, GetInfoActionProps, RemoveFromPlaylistActionProps, ShareActionProps (+42 more)
 
 ### Community 16 - "settings.store.ts"
 Cohesion: 0.02
 Nodes (182): albumGroupItems, AlbumGroupItemSchema, artistItems, ArtistItemSchema, artistReleaseTypeItems, ArtistReleaseTypeItemSchema, AudioMotionAnalyzerSettingsSchema, AUTO_DJ_MODE (+174 more)
 
-### Community 17 - "ws"
-Cohesion: 0.03
-Nodes (79): pn, ca, ci, co(), constructor(), d(), u(), Da (+71 more)
+### Community 17 - "constructor"
+Cohesion: 0.04
+Nodes (51): ca, ci, constructor(), d(), u(), Da, v(), dc (+43 more)
 
-### Community 18 - "ds"
-Cohesion: 0.10
-Nodes (24): ds(), F(), G(), k(), V(), z(), ge, F() (+16 more)
+### Community 18 - "ws"
+Cohesion: 0.06
+Nodes (43): bi(), bs, dispose(), ds(), F(), G(), k(), V() (+35 more)
 
 ### Community 19 - "_"
-Cohesion: 0.03
-Nodes (51): _, ae(), at, bs(), bt(), ce(), ct(), dt (+43 more)
+Cohesion: 0.02
+Nodes (71): _, ae(), ai(), at, bs(), bt(), ce(), ci() (+63 more)
 
 ### Community 20 - "$_"
 Cohesion: 0.00
-Nodes (908): $_, $1, _3, _3e, $3t(), _4e, $4t, _5e (+900 more)
+Nodes (920): $_, $1, _3, _3e, _4e, $4t, _5e, _6e (+912 more)
 
 ### Community 21 - "jellyfin-types.ts"
 Cohesion: 0.02
@@ -667,23 +667,23 @@ Nodes (92): addToPlaylist, addToPlaylistParameters, album, albumArtist, albumArt
 
 ### Community 22 - "_"
 Cohesion: 0.03
-Nodes (52): _, ae(), at, bs(), bt(), ce(), ct(), dt (+44 more)
+Nodes (53): _, ae(), at, bs(), bt(), ce(), ct(), dt (+45 more)
 
 ### Community 23 - "St"
-Cohesion: 0.03
-Nodes (11): fs, hs, Jl, kl, Kn, Ql, St, us() (+3 more)
+Cohesion: 0.02
+Nodes (17): jl, fs, gs, hs, Jl, kl, Kn, y() (+9 more)
 
 ### Community 24 - "n"
 Cohesion: 0.01
-Nodes (533): a(), _9(), a1t(), n(), r(), aBe, e(), accessor() (+525 more)
+Nodes (516): a(), _9(), a1t(), n(), r(), a$t(), aBe, e() (+508 more)
 
 ### Community 25 - "vt"
 Cohesion: 0.03
-Nodes (9): bl, fl, fo(), gl, mo(), l(), po, vt (+1 more)
+Nodes (4): bl, fl, gl, vt
 
 ### Community 26 - "use-metadata-editor.ts"
 Cohesion: 0.08
-Nodes (36): taglib-wasm, AddFieldInput(), AddFieldInputProps, ArtworkPanel(), ArtworkPanelProps, SongEditModal(), DEFAULT_TAG_CONFIG, TagEditorSettings() (+28 more)
+Nodes (35): AddFieldInput(), AddFieldInputProps, ArtworkPanel(), ArtworkPanelProps, SongEditModal(), DEFAULT_TAG_CONFIG, TagEditorSettings(), CustomTagsInput() (+27 more)
 
 ### Community 27 - "columns/index.ts"
 Cohesion: 0.05
@@ -691,35 +691,35 @@ Nodes (47): ActionsColumn(), AlbumArtistColumn(), AlbumColumn(), ArtistColumn(),
 
 ### Community 28 - "assets/webgl-backgrounds.js"
 Cohesion: 0.06
-Nodes (63): gt, buildStrandsPalette(), easePower2InOut(), getOptimizedDPR(), handleStateChange(), hexToRgb(), hexToRgbArr(), initAcidSquares() (+55 more)
+Nodes (62): buildStrandsPalette(), easePower2InOut(), getOptimizedDPR(), handleStateChange(), hexToRgb(), hexToRgbArr(), initAcidSquares(), initAntigravity() (+54 more)
 
 ### Community 29 - "Lt"
 Cohesion: 0.02
-Nodes (18): _e(), ri(), ze, ai, as(), copy(), Ea(), S() (+10 more)
+Nodes (16): as(), copy(), ec, S(), A(), ht(), is(), je (+8 more)
 
-### Community 30 - "kde"
-Cohesion: 0.06
-Nodes (58): A0(), aG(), ame(), BD(), BEe(), Bft(), bQ(), cme() (+50 more)
+### Community 30 - "mL"
+Cohesion: 0.15
+Nodes (11): Cy(), fKe(), jCe(), kde(), mL, sK(), t9(), tft (+3 more)
 
 ### Community 31 - ".toLowerCase"
 Cohesion: 0.02
-Nodes (108): a0t(), a7e(), Ad, aet(), ait(), aJ(), e(), b$e (+100 more)
+Nodes (105): a(), a0t(), a7e(), Ad, aet(), aJ(), e(), B7t() (+97 more)
 
 ### Community 32 - "custom/webgl-backgrounds.js"
-Cohesion: 0.08
-Nodes (54): buildStrandsPalette(), easePower2InOut(), getOptimizedDPR(), handleStateChange(), hexToRgb(), hexToRgbArr(), initAcidSquares(), initAntigravity() (+46 more)
+Cohesion: 0.06
+Nodes (63): gt, buildStrandsPalette(), easePower2InOut(), getOptimizedDPR(), handleStateChange(), hexToRgb(), hexToRgbArr(), initAcidSquares() (+55 more)
 
-### Community 33 - "e"
-Cohesion: 0.05
-Nodes (29): bindSkeletons(), cl, i(), dl, hl, ic, ii, il() (+21 more)
+### Community 33 - "constructor"
+Cohesion: 0.04
+Nodes (60): ze, br(), cl, constructor(), d(), u(), dc, i() (+52 more)
 
-### Community 34 - "kP"
-Cohesion: 0.08
-Nodes (54): $b(), Cg(), cp(), Df(), E2(), Eg(), fA(), fn() (+46 more)
+### Community 34 - "SP"
+Cohesion: 0.14
+Nodes (19): aR(), Ew(), j2(), kP(), lu(), q2(), RR(), Rw() (+11 more)
 
 ### Community 35 - "@tanstack/react-query"
 Cohesion: 0.01
-Nodes (106): axios, @tanstack/react-query, collator, EXCLUDED_ALBUM_TAGS, EXCLUDED_SONG_TAGS, EXCLUDED_TAGS, NAVIDROME_ROLES, NavidromeController (+98 more)
+Nodes (95): axios, @tanstack/react-query, collator, EXCLUDED_ALBUM_TAGS, EXCLUDED_SONG_TAGS, EXCLUDED_TAGS, NAVIDROME_ROLES, NavidromeController (+87 more)
 
 ### Community 36 - "dependencies"
 Cohesion: 0.03
@@ -727,11 +727,11 @@ Nodes (76): dependencies, @atlaskit/pragmatic-drag-and-drop, @atlaskit/pragmatic
 
 ### Community 37 - "U"
 Cohesion: 0.05
-Nodes (16): ai(), ci(), di(), fi(), gi(), hi(), ii(), li() (+8 more)
+Nodes (15): ai(), di(), _e(), gi(), hi(), ii(), li(), mi() (+7 more)
 
 ### Community 38 - "app-router.tsx"
-Cohesion: 0.03
-Nodes (63): /@/renderer/features/action-required/routes/action-required-route, /@/renderer/features/playlists/components/add-to-playlist-context-modal, /@/renderer/features/artists/routes/album-artist-detail-route, /@/renderer/features/artists/routes/album-artist-list-route, /@/renderer/features/albums/routes/album-detail-route, /@/renderer/features/albums/routes/album-list-route, /@/renderer/features/artists/routes/artist-list-route, /@/renderer/features/albums/routes/dummy-album-detail-route (+55 more)
+Cohesion: 0.02
+Nodes (65): /@/renderer/features/action-required/routes/action-required-route, /@/renderer/features/playlists/components/add-to-playlist-context-modal, /@/renderer/features/artists/routes/album-artist-detail-route, /@/renderer/features/artists/routes/album-artist-list-route, /@/renderer/features/albums/routes/album-detail-route, /@/renderer/features/albums/routes/album-list-route, /@/renderer/features/artists/routes/artist-list-route, /@/renderer/features/albums/routes/dummy-album-detail-route (+57 more)
 
 ### Community 39 - "package.json"
 Cohesion: 0.03
@@ -739,27 +739,31 @@ Nodes (73): author, email, name, url, bugs, url, description, homepage (+65 more
 
 ### Community 40 - "q"
 Cohesion: 0.08
-Nodes (9): As(), br, p(), gr, K, kr, nr, q (+1 more)
+Nodes (8): As(), br, p(), gr, K, kr, nr, q
 
 ### Community 41 - ".lt"
-Cohesion: 0.02
-Nodes (277): _0(), a3, ACe(), aL(), aLe(), aPe(), APt(), at (+269 more)
+Cohesion: 0.01
+Nodes (343): _0(), A0(), a3, AAe(), ab(), ACe(), aG(), aL() (+335 more)
 
 ### Community 42 - "navidrome-types.ts"
 Cohesion: 0.03
 Nodes (66): addToPlaylist, addToPlaylistParameters, album, albumArtist, albumArtistList, albumArtistListParameters, albumList, albumListParameters (+58 more)
 
-### Community 43 - "U"
-Cohesion: 0.04
-Nodes (22): ai(), be(), ci(), di(), fi(), gi(), hi(), ii() (+14 more)
+### Community 43 - "zt"
+Cohesion: 0.12
+Nodes (10): be(), gt, Ie(), Ne(), nn(), or, l(), h() (+2 more)
 
 ### Community 44 - "pt"
 Cohesion: 0.03
 Nodes (3): eh, jt(), pt()
 
-### Community 45 - "V"
-Cohesion: 0.08
-Nodes (4): De(), ji(), qi(), V
+### Community 45 - ".applyMatrix4"
+Cohesion: 0.07
+Nodes (6): ri(), ai, Ea(), ls(), setFromCamera(), wh()
+
+### Community 46 - "en"
+Cohesion: 0.07
+Nodes (15): ca, co(), v(), en, fo(), lo(), mn, mo() (+7 more)
 
 ### Community 47 - "FeishinCDP"
 Cohesion: 0.06
@@ -770,36 +774,44 @@ Cohesion: 0.06
 Nodes (41): addIndexesToShuffled(), addToQueueByData(), AddToQueueByPlayType, AddToQueueByUniqueId, AddToQueueOptions, AddToQueueType, adjustShuffledIndexesForInsertion(), calculateNextIndex() (+33 more)
 
 ### Community 49 - "tn"
-Cohesion: 0.05
-Nodes (7): bo, dt(), $e(), ms(), Qe(), ss(), tn
+Cohesion: 0.04
+Nodes (11): bo, dt(), $e(), fo(), mo(), l(), ms(), po (+3 more)
 
 ### Community 50 - "dlna-player-engine.tsx"
 Cohesion: 0.06
 Nodes (41): /@/renderer/features/settings/components/playback/mpv-audio-filters, react-player, DlnaPlayerEngine(), DlnaPlayerEngineHandle, DlnaPlayerEngineProps, extractDlnaId(), findQueueMatchForUris(), FORMAT_MIME_MAP (+33 more)
 
 ### Community 51 - "Ce"
-Cohesion: 0.05
-Nodes (12): be(), Ee(), Re(), Te(), xe(), Ce, gs, qn (+4 more)
+Cohesion: 0.03
+Nodes (18): Ee(), Se(), Te(), xe(), Ce, ci, pi(), p() (+10 more)
 
 ### Community 52 - "d2"
-Cohesion: 0.07
-Nodes (45): a2(), Ao(), aR(), Co(), Db(), Ed(), ev(), fk() (+37 more)
+Cohesion: 0.08
+Nodes (44): Ao(), av(), cp(), Dw(), Eb(), Eg(), eR(), ev() (+36 more)
 
 ### Community 53 - "tn"
 Cohesion: 0.04
-Nodes (12): _a, bo, Do, dt(), $e(), is(), Ke(), ms() (+4 more)
+Nodes (11): _a, bo, Do, dt(), $e(), ms(), Qe(), ss() (+3 more)
 
 ### Community 54 - "playlist-folder-tree.tsx"
 Cohesion: 0.06
 Nodes (43): buildPlaylistNameInFolder(), buildPlaylistTree(), canDragOverPlaylistFolder(), canDropOnPlaylistFolder(), FOLDER_COLLAPSE_TRANSITION, FolderNode, getFolderName(), getNodeKey() (+35 more)
 
-### Community 56 - "main/index.ts"
-Cohesion: 0.05
-Nodes (52): electron-devtools-installer, electron-localshortcut, electron-store, @electron-toolkit/utils, electron-updater, semver, /@/main/features/core/settings, disableMediaKeys() (+44 more)
+### Community 55 - "At"
+Cohesion: 0.06
+Nodes (5): At, fe, ht(), setFromCartesianCoords(), setFromVector3()
 
-### Community 58 - "assets/feishin-tags-engine.js"
+### Community 56 - "main/index.ts"
+Cohesion: 0.06
+Nodes (48): electron-devtools-installer, electron-localshortcut, electron-store, @electron-toolkit/utils, electron-updater, semver, disableMediaKeys(), enableMediaKeys() (+40 more)
+
+### Community 57 - "At"
+Cohesion: 0.06
+Nodes (4): me(), pe, At, fe
+
+### Community 58 - "TagsEngine"
 Cohesion: 0.09
-Nodes (39): bindTracklistEvents(), checkAndInjectTagsMenuItem(), closeTagModals(), ensureTagsPageMounted(), escapeHtml(), extractSongFromElement(), extractSongsFromContextMenu(), filterSongs() (+31 more)
+Nodes (40): bindTracklistEvents(), checkAndInjectTagsMenuItem(), closeTagModals(), ensureTagsPageMounted(), escapeHtml(), extractSongFromElement(), extractSongsFromContextMenu(), filterSongs() (+32 more)
 
 ### Community 59 - "custom/feishin-tags-engine.js"
 Cohesion: 0.09
@@ -809,9 +821,9 @@ Nodes (39): bindTracklistEvents(), checkAndInjectTagsMenuItem(), closeTagModals(
 Cohesion: 0.12
 Nodes (12): ActiveRowStore, ItemTableListColumnResizeLiveContext, ItemTableListColumnResizeLiveContextValue, ItemTableListConfig, ItemTableListConfigContext, ItemTableListGroupHeader, ItemTableListStoreContext, ItemTableListStoreContextValue (+4 more)
 
-### Community 61 - "sn"
-Cohesion: 0.03
-Nodes (25): an, ca, cn, v(), dn, en, fn, Ga (+17 more)
+### Community 61 - ".applyMatrix4"
+Cohesion: 0.07
+Nodes (8): Rn(), ri(), ai, Ea(), Ga, ls(), setFromCamera(), wh()
 
 ### Community 62 - "scripts"
 Cohesion: 0.04
@@ -819,15 +831,15 @@ Nodes (49): scripts, build, build:electron, build:remote, build:web, dev, dev:re
 
 ### Community 63 - "dlna/index.ts"
 Cohesion: 0.06
-Nodes (78): cleanupTempFiles(), consolidateDiscoveredDevices(), dlnaLog(), enrichDevicesWithTopology(), ensureEventServer(), fetchTopologyForDevice(), fetchXml(), fullDisconnect() (+70 more)
+Nodes (84): cleanupTempFiles(), consolidateDiscoveredDevices(), dlnaLog(), enrichDevicesWithTopology(), ensureEventServer(), fetchTopologyForDevice(), fetchXml(), fullDisconnect() (+76 more)
 
 ### Community 64 - "preload/utils.ts"
 Cohesion: 0.05
-Nodes (16): disableAutoUpdates(), isLinux(), isMacOS(), isWindows(), Utils, ArtworkKind, ArtworkOp, BatchFileError (+8 more)
+Nodes (15): disableAutoUpdates(), isLinux(), isMacOS(), isWindows(), ArtworkKind, ArtworkOp, BatchFileError, BatchProgress (+7 more)
 
 ### Community 65 - "Ce"
 Cohesion: 0.04
-Nodes (12): jl, Ce, clone(), qn, sh, Si(), ti, ts() (+4 more)
+Nodes (12): Ce, clone(), qn, rt, _s(), n(), sh, Tt (+4 more)
 
 ### Community 67 - "devDependencies"
 Cohesion: 0.04
@@ -839,7 +851,7 @@ Nodes (45): AckableClientEvent, ClientAddToPlaylist, ClientAuth, ClientClearQueu
 
 ### Community 70 - ".toJSON"
 Cohesion: 0.03
-Nodes (10): ac, Al, r(), el, Ll, ml, nl, Rl (+2 more)
+Nodes (11): ac, Al, r(), el, Ll, ml, nl, Rl (+3 more)
 
 ### Community 71 - "sidebar-play-queue.tsx"
 Cohesion: 0.06
@@ -849,13 +861,17 @@ Nodes (25): butterchurn, react-split-pane, AudioMotionAnalyzerVisualizer, Butter
 Cohesion: 0.05
 Nodes (40): appTheme, customThemeRegistry, getAppTheme(), resolveThemeConfig(), AppTheme, AYU_DARK, AYU_LIGHT, CATPPUCCIN_LATTE (+32 more)
 
+### Community 73 - "sn"
+Cohesion: 0.05
+Nodes (11): an, cn, dn, fn, hn, ln, on, pn (+3 more)
+
 ### Community 74 - "pt"
 Cohesion: 0.03
-Nodes (4): eh, jt(), Mh, pt()
+Nodes (6): eh, jt(), Mh, pt(), Dt(), Pt()
 
 ### Community 75 - "electron"
 Cohesion: 0.04
-Nodes (14): electron, Browser, CustomTheme, CustomThemes, DiscordRpc, api, Window, PreloadApi (+6 more)
+Nodes (21): electron, AutoDiscover, Browser, CustomTheme, CustomThemes, DiscordRpc, DlnaPlayer, DlnaPlayerListener (+13 more)
 
 ### Community 76 - "fa"
 Cohesion: 0.15
@@ -879,11 +895,11 @@ Nodes (5): formatPartialIsoDateUTC(), getDayjsLocale(), getIntlLocale(), SIZES, 
 
 ### Community 81 - "mCe"
 Cohesion: 0.02
-Nodes (113): _A(), cA(), Ck(), Dg(), ds(), $f(), Fu(), gb() (+105 more)
+Nodes (144): DA, Dp(), cA(), Dg(), dp(), ds(), fn(), gb() (+136 more)
 
-### Community 82 - "W"
-Cohesion: 0.07
-Nodes (9): cs, Fs(), is, on, rn, rr, un, W (+1 more)
+### Community 82 - ".update"
+Cohesion: 0.16
+Nodes (4): cs, is, rr, Ys()
 
 ### Community 83 - "xc"
 Cohesion: 0.03
@@ -894,16 +910,16 @@ Cohesion: 0.08
 Nodes (31): barSpaceOptions, ButterChurnCycleSettings(), ButterchurnGeneralSettings(), ButterchurnPresetOption, channelLayoutOptions, colorModeOptions, ColorSettings(), CustomGradient (+23 more)
 
 ### Community 85 - "q"
-Cohesion: 0.08
-Nodes (8): As(), br, gr, K, kr, nr, q, Vr()
+Cohesion: 0.05
+Nodes (12): As(), br, en, p(), gr, K, kr, nr (+4 more)
 
-### Community 86 - "sr"
-Cohesion: 0.09
-Nodes (11): k9(), mN(), Ds(), it, Os(), Rt(), sr(), L() (+3 more)
+### Community 86 - "it"
+Cohesion: 0.15
+Nodes (3): Ds(), it, St
 
 ### Community 87 - "se"
-Cohesion: 0.02
-Nodes (10): Da, ec, hh, ia, la, _s(), n(), se (+2 more)
+Cohesion: 0.03
+Nodes (10): aa, Da, ia, ic, la, parseMaterials(), se, vi() (+2 more)
 
 ### Community 88 - "Lc"
 Cohesion: 0.08
@@ -914,12 +930,12 @@ Cohesion: 0.06
 Nodes (38): mpris-service, ws, authorize(), broadcast(), cache, currentQueueState, currentRadioStatus, currentState (+30 more)
 
 ### Community 90 - "x"
-Cohesion: 0.07
-Nodes (84): aA(), ct(), D(), dt(), $e(), eS(), gt(), Gw() (+76 more)
+Cohesion: 0.08
+Nodes (70): aA(), ct(), D(), dt(), $e(), eS(), gt(), Gw() (+62 more)
 
 ### Community 91 - "has"
-Cohesion: 0.02
-Nodes (129): a$t(), AAe(), ab(), aM, Aot(), art(), B_t(), _Be (+121 more)
+Cohesion: 0.03
+Nodes (76): $3t(), applyPatches(), art(), bG, bindMethods(), blt, CN(), constructor() (+68 more)
 
 ### Community 92 - "AppRoute"
 Cohesion: 0.06
@@ -929,25 +945,25 @@ Nodes (34): AppRoute, ACTION_REQUIRED, EXPLORE, FAKE_LIBRARY_ALBUM_DETAILS, FAVO
 Cohesion: 0.10
 Nodes (3): ge(), ks, me()
 
-### Community 94 - "bt"
-Cohesion: 0.06
-Nodes (9): Aa, bt, ct(), es(), li(), ns(), qc, Ra (+1 more)
+### Community 94 - ".constructor"
+Cohesion: 0.03
+Nodes (13): Aa, bind(), bt, ct(), es(), getValue(), jc, li() (+5 more)
 
 ### Community 95 - "ks"
-Cohesion: 0.10
-Nodes (3): ge(), ks, me()
+Cohesion: 0.09
+Nodes (3): ci(), ge(), ks
 
 ### Community 96 - "lyrics/index.ts"
 Cohesion: 0.04
-Nodes (68): cheerio, fuse.js, kuroshiro, kuroshiro-analyzer-kuromoji, convertFurigana(), convertFuriganaFragment(), convertRomaji(), convertRomajiTokens() (+60 more)
+Nodes (57): cheerio, fuse.js, GeniusResponse, getLyricsBySongId(), getSearchResults(), getSongId(), Hit, Meta (+49 more)
 
 ### Community 97 - "tn"
-Cohesion: 0.11
-Nodes (9): fr(), A(), E(), m(), v(), p(), tn, tr (+1 more)
+Cohesion: 0.10
+Nodes (11): Lr(), fr(), A(), E(), m(), v(), ns(), tn (+3 more)
 
 ### Community 98 - "se"
 Cohesion: 0.03
-Nodes (14): Ks(), Rn(), ri(), Ea(), ia, jn(), ls(), parseSkeletons() (+6 more)
+Nodes (7): ia, la, oi(), se, vi(), h(), yt
 
 ### Community 99 - "use-github-releases.ts"
 Cohesion: 0.06
@@ -957,9 +973,9 @@ Nodes (8): fast-average-color, UseContainerQueryProps, ignoredColors, GITHUB_REL
 Cohesion: 0.08
 Nodes (31): APP_THEMES, AUTO_DJ_MODES, AUTO_DJ_STRATEGIES, DeepPartial, DISCORD_DISPLAY_TYPES, DISCORD_LINK_TYPES, ENV_SETTING_SPECS, EnvSettingsOverrides (+23 more)
 
-### Community 101 - "navidrome-api.ts"
-Cohesion: 0.08
-Nodes (26): qs, @ts-rest/core, axiosClient, c, contract, createAuthHeader(), jfApiClient(), parsePath() (+18 more)
+### Community 101 - "zod"
+Cohesion: 0.04
+Nodes (31): md5, qs, @ts-rest/core, zod, axiosClient, c, contract, createAuthHeader() (+23 more)
 
 ### Community 102 - "Lc"
 Cohesion: 0.08
@@ -969,41 +985,41 @@ Nodes (4): bc, getInput(), getOutput(), Lc
 Cohesion: 0.08
 Nodes (20): AlbumArtistActionButtonsProps, AlbumArtistDetailContentProps, AlbumArtistMetadataBiographyProps, AlbumArtistMetadataExternalLinks(), AlbumArtistMetadataExternalLinksProps, AlbumArtistMetadataFavoriteSongsProps, AlbumArtistMetadataGenresProps, AlbumArtistMetadataSimilarArtistsProps (+12 more)
 
-### Community 104 - ".copy"
-Cohesion: 0.05
-Nodes (23): cr, er, v(), he(), ke, ki(), Lt, Ot (+15 more)
+### Community 104 - "sr"
+Cohesion: 0.07
+Nodes (12): cr, er, ke, ki(), sr(), C(), et(), L() (+4 more)
 
 ### Community 105 - "xc"
 Cohesion: 0.03
-Nodes (9): jo, nc, qo, uh(), wo, xc, xo, yc (+1 more)
+Nodes (11): jo, Ko, nc, _o, qo, uh(), wo, xc (+3 more)
 
 ### Community 106 - "🛡️ Relatório Técnico de Incidente, Auditoria e Blindagem da Biblioteca Musical"
 Cohesion: 0.08
 Nodes (25): 1. Sumário Executivo, 1. Testar Interceptor de Duplicatas na VPS:, 2. Diagrama de Arquitetura do Incidente e da Blindagem, 2. Verificar Paridade Disco vs Banco de Dados:, 3.1. Divergência Criptográfica de SHA-256 por Reescrita ID3, 3.2. Ponto Cego no Endpoint de Verificação (`POST /sync/check-tracks`), 3.3. Decomposição Unicode: NFD (Android/SnapTube) vs NFC (Linux/VPS), 3. Análise Profunda da Causa Raiz (Root Cause Analysis) (+17 more)
 
 ### Community 108 - "jr"
-Cohesion: 0.06
-Nodes (67): _2(), bP(), Pe(), c2(), dR(), Fd(), FP(), Gl() (+59 more)
+Cohesion: 0.07
+Nodes (55): _2(), Bu(), Cw(), Ek(), gg(), gP(), hR(), Ib() (+47 more)
 
 ### Community 109 - "context-menu.tsx"
 Cohesion: 0.09
 Nodes (12): @radix-ui/react-context-menu, ContentProps, ContextMenuContext, ContextMenuProps, DividerProps, ItemProps, LabelProps, SubmenuContentProps (+4 more)
 
 ### Community 110 - "assets/feishin-recently-added.js"
-Cohesion: 0.14
-Nodes (34): bindScrollHandler(), bindViewEvents(), cleanItem(), cleanKey(), connectSSE(), ensureRouteObserver(), ensureSidebarRecentlyAddedItem(), escapeHtml() (+26 more)
+Cohesion: 0.13
+Nodes (40): bindScrollHandler(), bindViewEvents(), cleanItem(), cleanKey(), computeSongsSignature(), connectSSE(), ensureRouteObserver(), ensureSidebarRecentlyAddedItem() (+32 more)
 
-### Community 111 - ".copy"
-Cohesion: 0.06
-Nodes (16): er, he(), Ie(), ke, Lt, Ne(), or, Ot (+8 more)
+### Community 111 - "V"
+Cohesion: 0.04
+Nodes (21): cr, De(), Ee(), er, he(), ji(), ke, ki() (+13 more)
 
 ### Community 112 - "custom/feishin-recently-added.js"
 Cohesion: 0.14
 Nodes (34): bindScrollHandler(), bindViewEvents(), cleanItem(), cleanKey(), connectSSE(), ensureRouteObserver(), ensureSidebarRecentlyAddedItem(), escapeHtml() (+26 more)
 
 ### Community 113 - "tn"
-Cohesion: 0.13
-Nodes (8): Lr(), ns(), fr(), A(), E(), m(), ns(), tn
+Cohesion: 0.12
+Nodes (8): fr(), A(), E(), m(), v(), tn, tr, R()
 
 ### Community 114 - "animation-props.ts"
 Cohesion: 0.08
@@ -1011,27 +1027,27 @@ Nodes (25): animationProps, bounce, fadeIn, fadeInDown, fadeInUp, fadeOut, flip,
 
 ### Community 115 - "gs"
 Cohesion: 0.17
-Nodes (25): bA(), f4(), gs(), Ig(), IP(), p4(), Pb(), yA() (+17 more)
+Nodes (24): bA(), f4(), gs(), Ig(), IP(), p4(), Pb(), yA() (+16 more)
 
 ### Community 116 - ".z"
 Cohesion: 0.08
 Nodes (4): Gs(), Hs(), qs(), Xs()
 
-### Community 117 - "oo"
-Cohesion: 0.09
-Nodes (26): bk(), dp(), eN(), eTe(), h4(), Ln(), Lw(), Ok() (+18 more)
+### Community 117 - "Ho"
+Cohesion: 0.11
+Nodes (26): Fb(), h2(), Ho(), j4(), k4(), Km(), kR(), Lg() (+18 more)
 
 ### Community 118 - ".toString"
 Cohesion: 0.05
-Nodes (18): ett, fN(), fRe(), iQ(), itt, kpt, m3e(), ptt (+10 more)
+Nodes (19): u(), ett, fN(), fRe(), iQ(), itt, kpt, m3e() (+11 more)
 
 ### Community 119 - "types/types.ts"
 Cohesion: 0.08
-Nodes (21): AutoDiscover, CardRoute, CardRow, DiscoveredServerItem, GridCardData, ListPagination, PlayerQueueType, DEFAULT (+13 more)
+Nodes (23): CardRoute, CardRow, DiscoveredServerItem, GridCardData, ListPagination, ListPaginationType, INFINITE, PAGINATED (+15 more)
 
-### Community 120 - "nn"
-Cohesion: 0.04
-Nodes (77): A4(), ac(), b2(), b4(), Bd(), Cb(), Cn(), Cs() (+69 more)
+### Community 120 - "i0t"
+Cohesion: 0.03
+Nodes (126): i0t(), _4(), a2(), A4(), ac(), $b(), b2(), b4() (+118 more)
 
 ### Community 121 - "assets/music-analytics.js"
 Cohesion: 0.18
@@ -1062,12 +1078,12 @@ Cohesion: 0.08
 Nodes (23): ServerFeature, ALBUM_YES_NO_RATING_FILTER, ARTIST_IMAGE_UPLOAD, BFR, INTERNET_RADIO_IMAGE_UPLOAD, JUKEBOX, LYRICS_MULTIPLE_STRUCTURED, LYRICS_SINGLE_STRUCTURED (+15 more)
 
 ### Community 128 - "ar"
-Cohesion: 0.16
-Nodes (3): ar, dr(), pr()
+Cohesion: 0.09
+Nodes (7): ar, dr(), kt(), mr, pr(), Ut(), yr
 
-### Community 129 - "it"
-Cohesion: 0.17
-Nodes (3): Ds(), it, St
+### Community 129 - "W"
+Cohesion: 0.11
+Nodes (6): Ds(), it, on, St, un, W
 
 ### Community 130 - "item-table-list-column.tsx"
 Cohesion: 0.11
@@ -1079,7 +1095,7 @@ Nodes (17): itemListActions, itemListSelectors, itemListUtils, initialItemListSt
 
 ### Community 132 - "find"
 Cohesion: 0.06
-Nodes (11): B1, Bm(), canRun(), u(), find(), gze(), jMt(), kOe (+3 more)
+Nodes (10): B1, Bm(), canRun(), find(), gze(), jMt(), kOe, oea() (+2 more)
 
 ### Community 133 - "list-config-menu.tsx"
 Cohesion: 0.18
@@ -1098,16 +1114,16 @@ Cohesion: 0.15
 Nodes (21): validate-color, broadcastThemes(), cache, CustomTheme, defaultUserDataPath, idFromFilename(), isValidCssColor(), labelFromId() (+13 more)
 
 ### Community 138 - "ar"
-Cohesion: 0.09
-Nodes (7): ar, dr(), kt(), mr, pr(), Ut(), yr
+Cohesion: 0.16
+Nodes (3): ar, dr(), pr()
 
 ### Community 139 - ".z"
 Cohesion: 0.08
 Nodes (4): Gs(), Hs(), qs(), Xs()
 
-### Community 140 - "oL"
-Cohesion: 0.07
-Nodes (5): kit(), oL(), oVe, rd(), rW
+### Community 140 - "oVe"
+Cohesion: 0.11
+Nodes (3): oVe, rd(), rW
 
 ### Community 141 - "NDSongListSort"
 Cohesion: 0.09
@@ -1122,7 +1138,7 @@ Cohesion: 0.14
 Nodes (14): 10. 📊 Página & Widget de Music Analytics, 11. 🛡️ Watchdog Auto-Recovery & SafeGuard Anti-Crash, 12. ⏳ Motor de Cronologia Perpétua (Samsung Music Chronology Engine), 13. 🎵 Normalização & Higienização em Massa de Metadados (Navidrome Pipeline), 1. 🌌 Arquitetura Personal OS (2-Pane Floating Glass Island), 2. 🔮 33 Shaders WebGL Interativos em Tempo Real, 3. 🇧🇷 Localização Integral em Português do Brasil (100% PT-BR), 4. ⚡ Deep UX: Expansão da Tela da Música ao Clicar na Barra (+6 more)
 
 ### Community 145 - ".init"
-Cohesion: 0.13
+Cohesion: 0.12
 Nodes (7): bje(), e9(), EA(), gje(), TCe(), ugt, Zx()
 
 ### Community 146 - "item-card.tsx"
@@ -1130,8 +1146,8 @@ Cohesion: 0.12
 Nodes (19): CompactItemCard(), CompactItemCardImageArea, DataRow, DefaultItemCard(), getDataRows(), getDataRowsCount(), getImageUrl(), getItemNavigationPath() (+11 more)
 
 ### Community 147 - "item-table-list.tsx"
-Cohesion: 0.13
-Nodes (16): BaseItemTableList(), hasRequiredItemProperties(), hasRequiredStateItemProperties(), ItemTableList, ItemTableListProps, ItemTableListStickyUI, ItemTableScrollShadowLeft, ItemTableScrollShadowRight (+8 more)
+Cohesion: 0.03
+Nodes (42): react-window-v2, AlbumRowSharedProps, PlaylistRowSharedProps, QueueRowSharedProps, RadioRowSharedProps, TrackRowSharedProps, VirtualRowListProps, QueueDragReorder (+34 more)
 
 ### Community 148 - "lyrics-utils.ts"
 Cohesion: 0.16
@@ -1145,9 +1161,9 @@ Nodes (9): computeSelectedFromResult(), fetchLocalLyrics(), fetchRemoteLyricsAut
 Cohesion: 0.10
 Nodes (20): AlbumDragMetadata, dndUtils, DragData, DragOperation, ADD, REORDER, DragTarget, ALBUM (+12 more)
 
-### Community 151 - ".intersectMeshes"
-Cohesion: 0.18
-Nodes (3): cr, Ee(), ki()
+### Community 151 - "iW"
+Cohesion: 0.10
+Nodes (8): a1e(), iVe, iW, lVe, oT(), pot(), pW(), ys()
 
 ### Community 152 - "i18next"
 Cohesion: 0.02
@@ -1156,10 +1172,6 @@ Nodes (49): i18next, PopoverPlayQueueProps, MainPlayerListenerHookInner(), toggl
 ### Community 153 - "icon.tsx"
 Cohesion: 0.13
 Nodes (18): react-icons, AppIcon, AppIconSelection, Icon, IconColor, IconProps, isPredefinedSize(), LastfmLogoIcon (+10 more)
-
-### Community 154 - "react-error-boundary"
-Cohesion: 0.10
-Nodes (8): react-error-boundary, ComponentErrorBoundaryProps, ComponentErrorFallbackProps, PageErrorBoundaryProps, PageErrorFallbackProps, RouterErrorBoundaryProps, RouterErrorFallbackProps, SimilarSongsListProps
 
 ### Community 155 - "BindingActions"
 Cohesion: 0.10
@@ -1173,8 +1185,12 @@ Nodes (41): AlbumFilterKeys, ARTIST_IDS, COMPILATION, _CUSTOM, FAVORITE, GENRE_I
 Cohesion: 0.17
 Nodes (19): AppSlice, AppState, CommandPaletteProps, GlobalExpandedState, SidebarProps, TitlebarProps, useAppStore, useAppStoreActions() (+11 more)
 
+### Community 158 - "jc"
+Cohesion: 0.04
+Nodes (5): ct(), es(), jc, ns(), qc
+
 ### Community 159 - "custom/feishin-personal-os.js"
-Cohesion: 0.12
+Cohesion: 0.13
 Nodes (29): applyBackground(), applyShader(), cycleBgNow(), ensureBackgroundContainer(), ensureShaderContainer(), getNextBgUrl(), initEngine(), initFullScreenFreeSpaceDismiss() (+21 more)
 
 ### Community 160 - "ArtistReleaseTypeItem"
@@ -1198,12 +1214,12 @@ Cohesion: 0.11
 Nodes (13): /@/renderer/features/albums/components/album-list-infinite-detail, /@/renderer/features/albums/components/album-list-infinite-grid, /@/renderer/features/albums/components/album-list-infinite-table, /@/renderer/features/albums/components/album-list-paginated-detail, /@/renderer/features/albums/components/album-list-paginated-grid, /@/renderer/features/albums/components/album-list-paginated-table, AlbumListInfiniteDetail, AlbumListInfiniteGrid (+5 more)
 
 ### Community 166 - "assets/feishin-personal-os.js"
-Cohesion: 0.12
+Cohesion: 0.13
 Nodes (29): applyBackground(), applyShader(), cycleBgNow(), ensureBackgroundContainer(), ensureShaderContainer(), getNextBgUrl(), initEngine(), initFullScreenFreeSpaceDismiss() (+21 more)
 
 ### Community 167 - "dlna-player.ts"
-Cohesion: 0.05
-Nodes (17): DlnaDevice, DlnaPlayer, DlnaPlayerListener, GroupMember, rendererCurrentTime(), rendererDlnaConnectPlayback(), rendererDlnaDiscoveryUpdate(), rendererDlnaGroupMemberVolume() (+9 more)
+Cohesion: 0.06
+Nodes (15): DlnaDevice, GroupMember, rendererCurrentTime(), rendererDlnaConnectPlayback(), rendererDlnaDiscoveryUpdate(), rendererDlnaGroupMemberVolume(), rendererDlnaGroupState(), rendererDlnaPrevTrack() (+7 more)
 
 ### Community 168 - "remote/store/index.ts"
 Cohesion: 0.18
@@ -1226,12 +1242,12 @@ Cohesion: 0.20
 Nodes (15): AlbumOrSong, getAlbumArtistImageId(), getAlbumImageId(), getBlurHash(), getGenreImageId(), getPlaylistImageId(), getSongImageId(), getTags() (+7 more)
 
 ### Community 173 - "kot"
-Cohesion: 0.07
-Nodes (14): $6(), a1e(), c3t(), iVe, kot, lVe, n1e(), oT() (+6 more)
+Cohesion: 0.08
+Nodes (9): $6(), c3t(), kot, n1e(), o1e, qVe, rot(), Tz() (+1 more)
 
-### Community 174 - "subsonic-controller.ts"
-Cohesion: 0.09
-Nodes (13): idb-keyval, md5, @tanstack/react-query-persist-client, ALBUM_LIST_SORT_MAPPING, SubsonicController, indexedDbPersister, cleanQueueForPersistence(), idbStateStorage (+5 more)
+### Community 174 - "jellyfin-controller.ts"
+Cohesion: 0.07
+Nodes (19): idb-keyval, @tanstack/react-query-persist-client, collator, getImageContentType(), JellyfinApiClientProps, JellyfinController, JF_FIELDS, numericSortCollator (+11 more)
 
 ### Community 175 - "Custom Themes"
 Cohesion: 0.12
@@ -1245,9 +1261,9 @@ Nodes (16): icecast-metadata-stats, CLEARED_RADIO_STATE, RadioAudioInstanceHook(
 Cohesion: 0.12
 Nodes (9): @mantine/hooks, useDebouncedCallback, useDisclosure, useInViewport, useIntersection, useLocalStorage, useMediaQuery, useSetState (+1 more)
 
-### Community 179 - "local-settings.ts"
-Cohesion: 0.11
-Nodes (3): env, LocalSettings, SERVER_TYPE
+### Community 179 - "Ni"
+Cohesion: 0.13
+Nodes (22): Bb(), Bf(), d2(), Fi(), Gf(), Gl(), In(), Ni() (+14 more)
 
 ### Community 180 - "list-sort-by-dropdown.tsx"
 Cohesion: 0.12
@@ -1269,9 +1285,9 @@ Nodes (12): getArtistList(), getGenres(), getParticipants(), getReleaseType(), n
 Cohesion: 0.13
 Nodes (13): BaseImage(), FALLBACK_SVG, Image, ImageContainer, ImageContainerProps, ImageLoaderProps, ImageProps, ImageUnloaderProps (+5 more)
 
-### Community 185 - "bt"
-Cohesion: 0.04
-Nodes (12): Aa, bt, ct(), es(), li(), ns(), qc, Ra (+4 more)
+### Community 185 - ".dispatchEvent"
+Cohesion: 0.11
+Nodes (5): Re(), gs, ts(), v(), ys
 
 ### Community 186 - "mr"
 Cohesion: 0.15
@@ -1298,16 +1314,12 @@ Cohesion: 0.13
 Nodes (14): @electron-toolkit/tsconfig/tsconfig.web.json, compilerOptions, baseUrl, composite, jsx, paths, extends, include (+6 more)
 
 ### Community 192 - "yN"
+Cohesion: 0.05
+Nodes (13): bT, e(), create(), ege, kNe, #n(), n(), r() (+5 more)
+
+### Community 194 - "W"
 Cohesion: 0.06
-Nodes (9): bT, e(), create(), ege, kNe, #n(), of, onMutationUpdate() (+1 more)
-
-### Community 194 - "pt"
-Cohesion: 0.07
-Nodes (10): bi(), en, _i(), pt, Se(), Si(), sn, Ti() (+2 more)
-
-### Community 195 - "zl"
-Cohesion: 0.10
-Nodes (8): n(), fo(), mo(), l(), parseShapes(), pc, po, zl
+Nodes (15): bi(), Fs(), _i(), on, pn, pt, rn, Se() (+7 more)
 
 ### Community 196 - "eq-settings.tsx"
 Cohesion: 0.19
@@ -1323,7 +1335,7 @@ Nodes (15): SidebarItem, ALBUMS, ARTISTS, ARTISTS_ALL, COLLECTIONS, FAVORITES, F
 
 ### Community 200 - "ws"
 Cohesion: 0.04
-Nodes (95): bi(), ci, constructor(), d(), u(), dc, dispose(), ds() (+87 more)
+Nodes (64): j(), bi(), bs, bt, dispose(), ds(), F(), G() (+56 more)
 
 ### Community 201 - "K1"
 Cohesion: 0.12
@@ -1334,8 +1346,8 @@ Cohesion: 0.14
 Nodes (13): fast-xml-parser, args, builder, flags, metainfo, metainfoContent, newRelease, packageContent (+5 more)
 
 ### Community 203 - "e"
-Cohesion: 0.05
-Nodes (28): cl, i(), dl, hl, ic, ii, il(), load() (+20 more)
+Cohesion: 0.04
+Nodes (32): bindSkeletons(), cl, i(), n(), dl, hl, ic, ii (+24 more)
 
 ### Community 204 - "song-list-content.tsx"
 Cohesion: 0.14
@@ -1346,16 +1358,16 @@ Cohesion: 0.23
 Nodes (13): LibraryListState, LibrarySlice, LibraryState, QueueReplaceConfirmRequest, QueueState, useAlbumsResponse(), usePlaylistsResponse(), useQueueReplaceConfirm() (+5 more)
 
 ### Community 207 - "V"
-Cohesion: 0.08
+Cohesion: 0.09
 Nodes (4): De(), ji(), qi(), V
 
 ### Community 208 - "lyric-conversion.ts"
 Cohesion: 0.24
 Nodes (13): alignFuriganaToWordCues(), alignRomajiTokensToWordCues(), buildPerCharFuriganaSegments(), findWordCueEndingToken(), FuriganaToken, isWhitespaceToken(), LyricTextToken, rangesOverlap() (+5 more)
 
-### Community 209 - "jellyfin-controller.ts"
-Cohesion: 0.15
-Nodes (9): collator, getImageContentType(), JellyfinApiClientProps, JellyfinController, JF_FIELDS, numericSortCollator, uint8ArrayToBase64(), uploadItemPrimaryImage() (+1 more)
+### Community 209 - "item-card-controls.tsx"
+Cohesion: 0.20
+Nodes (12): containerProps, createExpandHandler(), createFavoriteHandler(), createMoreHandler(), createPlayHandler(), createRatingChangeHandler(), FavoriteButton, ItemCardControls() (+4 more)
 
 ### Community 210 - "NDAlbumListSort"
 Cohesion: 0.14
@@ -1369,29 +1381,29 @@ Nodes (12): Agent skills, API, Architecture, Commits, Domain docs, Frontend, Gen
 Cohesion: 0.15
 Nodes (12): @electron-toolkit/tsconfig/tsconfig.node.json, compilerOptions, baseUrl, composite, esModuleInterop, paths, types, extends (+4 more)
 
-### Community 213 - "W"
-Cohesion: 0.06
-Nodes (13): bi(), Fs(), _i(), on, pn, pt, Se(), Si() (+5 more)
+### Community 213 - "pt"
+Cohesion: 0.07
+Nodes (9): bi(), en, _i(), pt, Si(), sn, Ti(), vi() (+1 more)
 
 ### Community 214 - ".catch"
 Cohesion: 0.02
-Nodes (157): addObserver(), AK(), aXe(), #b(), bwt(), cancel(), cancelQueries(), clear() (+149 more)
+Nodes (113): addObserver(), #b(), B_t(), cancel(), cancelQueries(), clearGcTimeout(), createResult(), cTe() (+105 more)
 
 ### Community 215 - "playlist-detail-song-list-content.tsx"
 Cohesion: 0.14
 Nodes (7): /@/renderer/features/playlists/components/playlist-detail-song-list-grid, /@/renderer/features/playlists/components/playlist-detail-song-list-table, OverridePlaylistSongListQuery, PlaylistDetailSongListEditTable, PlaylistDetailSongListGrid, PlaylistDetailSongListTable, PlaylistDetailSongListViewProps
 
-### Community 216 - "react-window-v2"
-Cohesion: 0.03
-Nodes (46): /@/renderer/features/player/components/playerbar-waveform, format-duration, react-window-v2, AlbumRowSharedProps, PlaylistRowSharedProps, QueueRowSharedProps, RadioRowSharedProps, TrackRowSharedProps (+38 more)
+### Community 216 - "expanded-album-list-item.tsx"
+Cohesion: 0.06
+Nodes (27): /@/renderer/features/player/components/playerbar-waveform, format-duration, DurationColumn, AlbumTracksTableProps, ExpandedAlbumData, ExpandedAlbumListItem(), ExpandedAlbumListItemContentProps, ExpandedAlbumListItemProps (+19 more)
 
 ### Community 217 - "context-menu-controller.tsx"
 Cohesion: 0.14
 Nodes (13): react-call, AlbumArtistContextMenuProps, AlbumContextMenuProps, ArtistContextMenuProps, ContextMenuCommand, ContextMenuController, ContextMenuControllerProps, FolderContextMenuProps (+5 more)
 
-### Community 218 - "initRadar"
-Cohesion: 0.18
-Nodes (7): handleMouseLeave(), handleMouseMove(), update(), initLiquidChrome(), update(), initRadar(), update()
+### Community 218 - "furigana.ts"
+Cohesion: 0.23
+Nodes (11): kuroshiro, kuroshiro-analyzer-kuromoji, convertFurigana(), convertFuriganaFragment(), convertRomaji(), convertRomajiTokens(), getDictionaryPath(), getKuroshiro() (+3 more)
 
 ### Community 219 - "playlist-query-builder.tsx"
 Cohesion: 0.17
@@ -1409,29 +1421,25 @@ Nodes (9): /@/renderer/features/artists/components/album-artist-list-infinite-gr
 Cohesion: 0.17
 Nodes (9): /@/renderer/features/artists/components/artist-list-infinite-grid, /@/renderer/features/artists/components/artist-list-infinite-table, /@/renderer/features/artists/components/artist-list-paginated-grid, /@/renderer/features/artists/components/artist-list-paginated-table, ArtistListInfiniteGrid, ArtistListInfiniteTable, ArtistListPaginatedGrid, ArtistListPaginatedTable (+1 more)
 
-### Community 223 - "zt"
-Cohesion: 0.21
-Nodes (4): Ie(), Ne(), or, zt
+### Community 223 - ".copy"
+Cohesion: 0.09
+Nodes (9): he(), Ie(), Lt, Ne(), or, Ot, ur(), ye() (+1 more)
 
 ### Community 224 - "item-detail-list.tsx"
-Cohesion: 0.05
-Nodes (33): overlayscrollbars-react, colTypeToAlignMap, colTypeToJustifyContentMap, DetailListColumnResizeHandleProps, DetailListHeader, DetailListHeaderCell, DetailListHeaderCellProps, DetailListHeaderProps (+25 more)
-
-### Community 225 - "nct"
-Cohesion: 0.22
-Nodes (5): Fp(), nct, tct(), wot(), xct
+Cohesion: 0.04
+Nodes (43): overlayscrollbars-react, react-virtualized-auto-sizer, react-window, colTypeToAlignMap, colTypeToJustifyContentMap, DetailListColumnResizeHandleProps, DetailListHeader, DetailListHeaderCell (+35 more)
 
 ### Community 226 - ".update"
-Cohesion: 0.16
-Nodes (4): cs, is, rr, Ys()
+Cohesion: 0.09
+Nodes (8): Ks(), cs, Fs(), is, pn, rr, xn, Ys()
 
 ### Community 227 - "release-notes-modal.tsx"
-Cohesion: 0.22
-Nodes (6): GitHubCompareCommit, GitHubCompareResponse, isAlphaVersion(), ReleaseNotesContent(), ReleaseNotesContentProps, ReleaseNotesModalContentWrapperProps
+Cohesion: 0.14
+Nodes (12): dompurify, GitHubCompareCommit, GitHubCompareResponse, isAlphaVersion(), ReleaseNotesContent(), ReleaseNotesContentProps, ReleaseNotesModalContentWrapperProps, addCssRules() (+4 more)
 
 ### Community 228 - "i18n.ts"
-Cohesion: 0.17
-Nodes (10): languages, lowerCasePostProcessor, resources, sentenceCasePostProcessor, titleCasePostProcessor, upperCasePostProcessor, nn(), rn (+2 more)
+Cohesion: 0.12
+Nodes (13): languages, lowerCasePostProcessor, resources, sentenceCasePostProcessor, titleCasePostProcessor, upperCasePostProcessor, be(), nn() (+5 more)
 
 ### Community 229 - "mobile-fullscreen-player.tsx"
 Cohesion: 0.15
@@ -1443,15 +1451,15 @@ Nodes (11): BaseGridCarousel(), Card, getCardsToShow(), GridCarousel, GridCarous
 
 ### Community 231 - "c"
 Cohesion: 0.01
-Nodes (399): ./collapsed-sidebar-BaaZTp3k.js, _0e(), $8t(), a5t(), aE(), af, aH, Ajt() (+391 more)
+Nodes (454): ./collapsed-sidebar-BaaZTp3k.js, _0e(), $8t(), a5t(), aE(), af, aH, AK() (+446 more)
 
 ### Community 232 - "jukebox-player-engine.tsx"
 Cohesion: 0.24
 Nodes (11): buildQueueIds(), getPlaylistTrackIds(), handleJukeboxAutoNext(), JukeboxCallApi, JukeboxPlayerEngine(), JukeboxPlayerEngineHandle, JukeboxPlayerEngineProps, JukeboxQueueRefs (+3 more)
 
-### Community 233 - "memoized-cell-router.tsx"
-Cohesion: 0.23
-Nodes (7): createColumnCellComponent(), createColumnCellComponents(), TableScrollToIndexOptions, TableItemProps, MemoizedCellRouter, MemoizedCellRouterProps, useColumnCellComponents()
+### Community 233 - "dlna-cast-button.tsx"
+Cohesion: 0.22
+Nodes (5): DlnaCastButton(), isSonosDevice(), Screen, DlnaDevice, GroupMember
 
 ### Community 234 - "auth.store.ts"
 Cohesion: 0.29
@@ -1505,13 +1513,17 @@ Nodes (8): /@/renderer/features/genres/components/genre-list-infinite-grid, /@/r
 Cohesion: 0.18
 Nodes (8): /@/renderer/features/playlists/components/playlist-list-infinite-grid, /@/renderer/features/playlists/components/playlist-list-infinite-table, /@/renderer/features/playlists/components/playlist-list-paginated-grid, /@/renderer/features/playlists/components/playlist-list-paginated-table, PlaylistListInfiniteGrid, PlaylistListInfiniteTable, PlaylistListPaginatedGrid, PlaylistListPaginatedTable
 
-### Community 248 - "full-screen-player.tsx"
-Cohesion: 0.17
-Nodes (10): BackgroundImage, BackgroundImageOverlay, BackgroundImageOverlayProps, BackgroundImageProps, backgroundImageVariants, BackgroundOverlay, BackgroundOverlayProps, containerVariants (+2 more)
+### Community 247 - "sJ"
+Cohesion: 0.16
+Nodes (3): kje(), oqe(), sJ()
 
-### Community 249 - "i0t"
-Cohesion: 0.04
-Nodes (123): i0t(), AP(), av(), Bb(), Bf(), BR(), bS(), Bu() (+115 more)
+### Community 248 - "Qw"
+Cohesion: 0.20
+Nodes (10): $f(), tE(), ty(), xk(), Bf(), bl(), k(), jk() (+2 more)
+
+### Community 249 - "kP"
+Cohesion: 0.05
+Nodes (90): AP(), bP(), Pe(), BR(), Ck(), Df(), dk(), dR() (+82 more)
 
 ### Community 251 - "use-scan-status.ts"
 Cohesion: 0.40
@@ -1546,8 +1558,8 @@ Cohesion: 0.29
 Nodes (9): addContext(), ApiController, controller, endpoints, getPathReplaceSettings(), OMITTED_CONTROLLER_ARG_KEYS, OMITTED_CONTROLLER_LOG_ENDPOINTS, sanitizeControllerArgs() (+1 more)
 
 ### Community 259 - "St"
-Cohesion: 0.02
-Nodes (18): clone(), cs, n(), fs, hs, Jl, kl, Kn (+10 more)
+Cohesion: 0.03
+Nodes (12): cs, fs, hs, Jl, kl, Kn, Ql, St (+4 more)
 
 ### Community 260 - "default-columns.ts"
 Cohesion: 0.22
@@ -1573,9 +1585,9 @@ Nodes (7): checkScrobbleConditions(), getPositionValue(), registerScrobbleManual
 Cohesion: 0.36
 Nodes (8): convertNDQueryToQueryGroup(), convertQueryGroupToNDQuery(), isDateLikeValue(), isDateRangeValue(), mapApiOperatorToDatePicker(), mapDatePickerOperatorToApi(), parseQueryBuilderChildren(), PlaylistAlbumRow
 
-### Community 266 - "item-grid-list.tsx"
-Cohesion: 0.20
-Nodes (10): react-virtualized-auto-sizer, react-window, BaseItemGridList(), createThrottledSetTableMeta(), GridItemProps, ItemGridList, ItemGridListProps, ListComponent (+2 more)
+### Community 266 - "app-menu.tsx"
+Cohesion: 0.31
+Nodes (8): /@/shared/components/icon/icon, BaseMenuItem, ConditionalGroupItem, ConditionalItem, CustomItem, DividerItem, MenuItem, RegularMenuItem
 
 ### Community 267 - "shuffle-all-modal.tsx"
 Cohesion: 0.36
@@ -1613,13 +1625,13 @@ Nodes (8): Commits, Format, Local check, Meta, Product, Scopes, Subject, Types
 Cohesion: 0.60
 Nodes (5): initTrayBridge(), broadcastState(), getCoverUrl(), getPlayerStore(), handleAction()
 
-### Community 276 - "use-discord-rpc.ts"
-Cohesion: 0.15
-Nodes (9): @xhayper/discord-rpc, discordRpc, ActivityState, ActivityTrigger, DiscordRpcHook(), DiscordRpcHookInner(), DiscordStatusDisplayType, truncate() (+1 more)
+### Community 276 - "Gc"
+Cohesion: 0.22
+Nodes (9): _7e(), e7e(), Gc, k7e(), p7e(), v8e, w8e, wrt() (+1 more)
 
-### Community 278 - "wJ"
-Cohesion: 0.33
-Nodes (4): dge(), hqe(), p$(), wJ
+### Community 277 - "yit"
+Cohesion: 0.12
+Nodes (3): tct(), xct, yit()
 
 ### Community 279 - "eWe"
 Cohesion: 0.07
@@ -1657,9 +1669,9 @@ Nodes (6): hasTypingSensitiveAccelerator(), isPlaybackItemEnabled(), MENU_ITEM_I
 Cohesion: 0.31
 Nodes (9): calculateNextSong(), generateShuffledIndexes(), getDualPlayerSongs(), isShuffleEnabled(), mapShuffledToQueueIndex(), regenerateShuffledIndexesIfNeeded(), subscribeCurrentTrack(), subscribeNextSongInsertion() (+1 more)
 
-### Community 290 - "joined-artists.tsx"
-Cohesion: 0.40
-Nodes (5): escapeRegex(), JOINED_ARTISTS_MUTED_PROPS, JoinedArtists, JoinedArtistsComponent(), JoinedArtistsProps
+### Community 290 - "sct"
+Cohesion: 0.31
+Nodes (3): G6(), Ox(), sct
 
 ### Community 291 - "AlbumGroupItem"
 Cohesion: 0.22
@@ -1686,16 +1698,16 @@ Cohesion: 0.25
 Nodes (7): Composition ladder, CSS Modules, Frontend, i18n, icons, toasts, modals, Imports, State (Zustand), Theme tokens
 
 ### Community 297 - "assets/feishin-delete-engine.js"
-Cohesion: 0.42
-Nodes (7): attachTrackPageDeleteOption(), executeDelete(), initRealtimeSync(), connect(), openConfirmModal(), purgeSongFromUI(), showGlassToast()
+Cohesion: 0.35
+Nodes (10): attachTrackPageDeleteOption(), escapeHtml(), executeDelete(), getEngineHeaders(), getServerUrl(), initRealtimeSync(), connect(), openConfirmModal() (+2 more)
 
 ### Community 298 - "use-furigana-lyrics.ts"
 Cohesion: 0.36
 Nodes (7): buildSyncedRomajiLine(), convertSyncedLyricsFurigana(), convertSyncedLyricsRomaji(), SyncedRomajiLyrics, useFuriganaLyrics(), useRomajiLyrics(), useSyncedRomajiLyrics()
 
-### Community 299 - "action-sheet.tsx"
-Cohesion: 0.25
-Nodes (3): ActionSheetHeaderProps, ActionSheetItemProps, ActionSheetProps
+### Community 299 - "main/logger.ts"
+Cohesion: 0.22
+Nodes (4): /@/main/features/core/settings, autoUpdaterLogInterface, ExportDiagnosticsPayload, levelColors
 
 ### Community 300 - "player/utils.ts"
 Cohesion: 0.19
@@ -1709,6 +1721,10 @@ Nodes (7): *.css, *.jpg, *.png, *.sass, *.scss, Styles, *.svg
 Cohesion: 0.20
 Nodes (9): 1. Topologia Operacional, 2.1. Feishin Mobile Android (`com.feishin.mobile`), 2.2. Feishin Media Sync Pro (`com.feishin.mediasync`), 2.3. VPS Music Engine (`vps-music-engine.service`), 2.4. Banco de Dados SQLite Navidrome (`navidrome.db`), 2.5. Nuvem Google Drive, 2. Resultados da Auditoria, 3. Matriz de Conformidade (+1 more)
 
+### Community 303 - "navidrome-api.ts"
+Cohesion: 0.28
+Nodes (8): axiosClient, c, contract, limitedFail, ndApiClient(), parsePath(), TIMEOUT_ERROR, waitForResult()
+
 ### Community 304 - "item-detail-list/utils.ts"
 Cohesion: 0.25
 Nodes (3): FIXED_TRACK_COLUMN_WIDTHS, HOVER_ONLY_COLUMNS, NO_HORIZONTAL_PADDING_COLUMNS
@@ -1717,9 +1733,9 @@ Nodes (3): FIXED_TRACK_COLUMN_WIDTHS, HOVER_ONLY_COLUMNS, NO_HORIZONTAL_PADDING_
 Cohesion: 0.36
 Nodes (9): getWordSpanClasses(), getWordSpanIdPrefix(), hasFuriganaHtml(), hasSyncedOverlayCueLines(), KaraokeLyricLine, KaraokeLyricLineProps, renderOverlayCueLineRow(), renderWordSpans() (+1 more)
 
-### Community 306 - "zod"
-Cohesion: 0.09
-Nodes (21): zod, ApiStructuredLyric, attachCueLines(), getCueTrailingGap(), mapAgents(), mapCueLine(), mapCueWords(), mapStructuredLyric() (+13 more)
+### Community 306 - "item-image.tsx"
+Cohesion: 0.31
+Nodes (6): BaseItemImage(), getUnloaderIcon(), ItemImage, useItemImageRequest(), useItemImageUrl(), UseItemImageUrlProps
 
 ### Community 307 - "item-list-infinite-loader.ts"
 Cohesion: 0.32
@@ -1754,8 +1770,8 @@ Cohesion: 0.25
 Nodes (8): SubsonicExtensions, FORM_POST, INDEX_BASED_QUEUE, PLAYBACK_REPORT, SONG_LYRICS, TOP_SONGS_BY_ARTIST_ID, TRANSCODE_OFFSET, TRANSCODING
 
 ### Community 318 - "Su"
-Cohesion: 0.13
-Nodes (7): gT, r(), n(), r(), Su, u0t(), vL()
+Cohesion: 0.16
+Nodes (4): gT, r(), Su, u0t()
 
 ### Community 319 - "option.tsx"
 Cohesion: 0.25
@@ -1786,8 +1802,8 @@ Cohesion: 0.20
 Nodes (10): 1. Visão Geral e Contexto do Desafio, 2. Diagrama de Arquitetura do Pipeline, 4. O Banco de Dados de Auditoria e Manifesto (`music_manifest.db`), 5. Métricas Consolidadas da Execução, 6.1. Backend Navidrome (VPS), 6.2. Cliente Desktop macOS (Feishin), 6.3. Cliente Mobile Android (Galaxy S22 Ultra / Feishin Mobile), 6. Propagação & Sincronização nos Clientes Feishin (+2 more)
 
 ### Community 327 - "core/index.ts"
-Cohesion: 0.15
-Nodes (12): discoverAll(), discoverJellyfin(), JellyfinResponse, canonicalizePropertyKey(), checkPathsWritable(), getTagLib(), mapWithConcurrency(), normalizeProperties() (+4 more)
+Cohesion: 0.10
+Nodes (15): taglib-wasm, @xhayper/discord-rpc, discoverAll(), discoverJellyfin(), JellyfinResponse, discordRpc, canonicalizePropertyKey(), checkPathsWritable() (+7 more)
 
 ### Community 328 - "window-bounds.ts"
 Cohesion: 0.38
@@ -1801,13 +1817,21 @@ Nodes (3): PlayableArtistItem, PlayerQueueByDataActions, PlayerQueueByFetchActio
 Cohesion: 0.43
 Nodes (6): activeAnimations, animateScrollTop(), AnimateScrollTopOptions, cancelScrollAnimation(), computeScrollDurationMs(), easeOutCubic()
 
-### Community 332 - "item-list-paginated-loader.ts"
-Cohesion: 0.53
-Nodes (5): getFetchRange(), getInitialData(), getQueryKeyName(), useItemListPaginatedLoader(), UseItemListPaginatedLoaderProps
+### Community 332 - "subsonic-structured-lyrics.ts"
+Cohesion: 0.43
+Nodes (7): ApiStructuredLyric, attachCueLines(), getCueTrailingGap(), mapAgents(), mapCueLine(), mapCueWords(), mapStructuredLyric()
 
 ### Community 333 - "sleep-timer-button.tsx"
 Cohesion: 0.43
 Nodes (6): formatRemaining(), PRESET_OPTIONS, SleepTimerButton(), SleepTimerHook(), SleepTimerHookInner(), useSleepTimer()
+
+### Community 334 - "feature-carousel.tsx"
+Cohesion: 0.29
+Nodes (6): CarouselItemProps, containerVariants, FeatureCarousel(), FeatureCarouselProps, getItemsPerRow(), itemVariants
+
+### Community 335 - "list-filters.tsx"
+Cohesion: 0.25
+Nodes (3): FILTERS, ListFiltersProps, ListFiltersTitleProps
 
 ### Community 336 - "theme-settings.tsx"
 Cohesion: 0.38
@@ -1857,10 +1881,6 @@ Nodes (5): Default (most UI work), Mantine, Repo theme notes, Skill branches (ne
 Cohesion: 0.43
 Nodes (6): AutoDjAlbumCollectArgs, collectAlbumsLibraryRandom(), collectAlbumsSimilar(), isAlbumIdAvailable(), runAutoDjAlbumIds(), autoDjGenreIdsForSongGenre()
 
-### Community 352 - "playlist-query-editor.tsx"
-Cohesion: 0.32
-Nodes (7): AppliedJsonState, EditorMode, parseRulesJsonToSaveArgs(), PlaylistQueryEditor, PlaylistQueryEditorProps, PlaylistQueryEditorRef, serializeFiltersToRulesJson()
-
 ### Community 354 - "Play"
 Cohesion: 0.25
 Nodes (8): Play, INDEX, LAST, LAST_SHUFFLE, NEXT, NEXT_SHUFFLE, NOW, SHUFFLE
@@ -1877,9 +1897,9 @@ Nodes (3): AlbumCarouselProps, BaseAlbumInfiniteCarousel(), useAlbumListInfinite
 Cohesion: 0.42
 Nodes (7): attachTrackPageDeleteOption(), executeDelete(), initRealtimeSync(), connect(), openConfirmModal(), purgeSongFromUI(), showGlassToast()
 
-### Community 358 - "artist-settings.tsx"
-Cohesion: 0.40
-Nodes (4): ARTIST_ITEMS, ARTIST_RELEASE_TYPE_ITEMS, ArtistReleaseTypeSettings, ArtistSettings
+### Community 358 - "auto-dj-songs.ts"
+Cohesion: 0.53
+Nodes (5): AutoDjSongCollectArgs, collectSongsLibraryRandom(), collectSongsSimilar(), isSongAvailable(), runAutoDjSongs()
 
 ### Community 359 - "🧭 Samsung Music Chronology Engine — Arquitetura de Preservação Perpétua"
 Cohesion: 0.22
@@ -1890,8 +1910,12 @@ Cohesion: 0.33
 Nodes (8): FullScreenPlayerItemAlignment, FullScreenPlayerSlice, FullScreenPlayerState, FullScreenPlayerTitleDisplayType, useFullScreenPlayerOverlayState(), useFullScreenPlayerStore, useFullScreenPlayerStoreActions(), useSetFullScreenPlayerStore()
 
 ### Community 362 - "Dm"
-Cohesion: 0.14
+Cohesion: 0.13
 Nodes (5): Dm, hh(), hJ, jx(), xVe
+
+### Community 363 - "player-filter-settings.tsx"
+Cohesion: 0.47
+Nodes (4): FilterFieldConfig, getFilterFields(), getOperatorsForFieldType(), PlayerFilterSettings
 
 ### Community 364 - "assets/feishin-mobile-enhancer.js"
 Cohesion: 0.14
@@ -1913,9 +1937,13 @@ Nodes (9): debouncedUnifyToolbar(), initUnitaryQueueSystem(), preloadNextTracksI
 Cohesion: 0.33
 Nodes (6): JFPlaylistListSort, ALBUM_ARTIST, DURATION, NAME, RECENTLY_ADDED, SONG_COUNT
 
-### Community 373 - "button.tsx"
-Cohesion: 0.29
-Nodes (6): Button, ButtonGroup, ButtonGroupSection, ButtonProps, ExtendedButtonVariant, TimeoutButtonProps
+### Community 371 - "window-controls.tsx"
+Cohesion: 0.60
+Nodes (5): close(), maximize(), minimize(), unmaximize(), WindowControls()
+
+### Community 373 - "album-artist-infinite-carousel.tsx"
+Cohesion: 0.50
+Nodes (3): AlbumArtistCarouselProps, BaseAlbumArtistInfiniteCarousel(), useAlbumArtistListInfinite()
 
 ### Community 374 - "apply_customizations.py"
 Cohesion: 0.60
@@ -1925,13 +1953,9 @@ Nodes (4): is_feishin_running(), main(), Feishin for macOS — Customization Eng
 Cohesion: 0.50
 Nodes (4): crc32(), CRC_TABLE, createZipBuffer(), ZipEntry
 
-### Community 376 - "ssdp-discovery.ts"
-Cohesion: 0.52
-Nodes (6): createSocketForInterface(), decodeXml(), discoverDevices(), fetchXml(), getLocalIpv4Addresses(), parseDevice()
-
-### Community 377 - "sanitize.ts"
-Cohesion: 0.38
-Nodes (6): dompurify, addCssRules(), addStyles(), sanitize(), SANITIZE_OPTIONS, sanitizeCss()
+### Community 376 - "playlist-infinite-carousel.tsx"
+Cohesion: 0.50
+Nodes (3): BasePlaylistInfiniteCarousel(), PlaylistCarouselProps, usePlaylistListInfinite()
 
 ### Community 378 - "service-worker.ts"
 Cohesion: 0.40
@@ -1942,8 +1966,8 @@ Cohesion: 0.25
 Nodes (8): 1. Instalação de Dependências, 2. Execução em Modo de Desenvolvimento, 3. Compilação para macOS (Binário `.dmg` / `.app`), 4. Instalação Direta no Feishin Instalado no macOS, 👤 Autor & Identidade Git, 🛠️ Como Executar e Compilar, 📂 Estrutura do Repositório, 🎵 Feishin — Full Source Code & Personal OS Edition
 
 ### Community 380 - "tb"
-Cohesion: 0.12
-Nodes (6): glt(), i1e(), mct, qlt, tb, uct
+Cohesion: 0.09
+Nodes (8): cJ(), t(), glt(), i1e(), mct, qlt, tb, uct
 
 ### Community 381 - "item-table-list/columns/date-column.tsx"
 Cohesion: 0.29
@@ -2081,9 +2105,9 @@ Nodes (6): 1.1. Reversão Total em Lote (1 Comando), 1.2. Reversão Cirúrgica p
 Cohesion: 0.67
 Nodes (3): getPersistenceKey(), ListFilterPersistence, useListFilterPersistence()
 
-### Community 432 - "o"
-Cohesion: 0.04
-Nodes (350): _9e(), a9(), aat(), aC(), g(), h(), ade(), aEe (+342 more)
+### Community 432 - "i"
+Cohesion: 0.03
+Nodes (355): connect(), _9e(), a9(), aat(), aC(), g(), h(), ade() (+347 more)
 
 ### Community 434 - "BarAlign"
 Cohesion: 0.50
@@ -2122,8 +2146,8 @@ Cohesion: 0.50
 Nodes (4): TagListSort, ALBUM_COUNT, NAME, SONG_COUNT
 
 ### Community 445 - ".update"
-Cohesion: 0.10
-Nodes (11): _1e(), bct, dlt, G6(), gct(), i1t(), Ox(), r1t() (+3 more)
+Cohesion: 0.16
+Nodes (6): _1e(), bct, dlt, gct(), rit(), U6()
 
 ### Community 447 - "list-refresh-button.tsx"
 Cohesion: 0.50
@@ -2144,10 +2168,6 @@ Nodes (5): initPlayerKillSwitch(), executeKillSwitch(), mountKillButton(), openK
 ### Community 467 - "PlayerState"
 Cohesion: 0.67
 Nodes (3): Actions, PlayerState, State
-
-### Community 468 - "ListPaginationType"
-Cohesion: 0.67
-Nodes (3): ListPaginationType, INFINITE, PAGINATED
 
 ### Community 496 - "GenreTarget"
 Cohesion: 0.67
@@ -2191,18 +2211,18 @@ Nodes (3): SortOrder, ASC, DESC
 
 ## Knowledge Gaps
 - **3731 isolated node(s):** `stylelint-config-standard`, `stylelint-config-css-modules`, `stylelint-config-recess-order`, `block-no-empty`, `selector-type-case` (+3726 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 6928 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **122 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 6925 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **117 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `$_` connect `$_` to `find`, `o1e`, `oL`, `sn`, `.init`, `yit`, `wJ`, `eWe`, `n`, `kde`, `.toLowerCase`, `.lt`, `bze`, `kot`, `cJ`, `o`, `ije`, `hit`, `.update`, `Su`, `mje`, `yN`, `Ce`, `.resolve`, `K1`, `fa`, `mCe`, `nye`, `.catch`, `fje`, `sr`, `has`, `lct`, `cje`, `nct`, `se`, `c`, `nje`, `Dm`, `Gy`, `lye`, `tn`, `vo`, `xL`, `.toString`, `sJ`, `i0t`, `iWe`, `tb`, `._parse`?**
-  _High betweenness centrality (0.293) - this node is a cross-community bridge._
-- **Why does `react-i18next` connect `react-i18next` to `react`, `featured-genres.tsx`, `@mantine/core`, `react-router`, `use-artist-albums-grouped.ts`, `item-details-modal.tsx`, `clsx`, `center-controls.tsx`, `library-header.tsx`, `shuffle-all-modal.tsx`, `is-electron`, `@mantine/modals`, `i18next`, `react-error-boundary`, `use-metadata-editor.ts`, `player-config.tsx`, `@tanstack/react-query`, `package.json`, `renderer/app.tsx`, `dlna-player-engine.tsx`, `playlist-folder-tree.tsx`, `album-detail-content.tsx`, `use-app-tracker.ts`, `song-list-header.tsx`, `eq-settings.tsx`, `sidebar-play-queue.tsx`, `sleep-timer-button.tsx`, `album-list-header.tsx`, `theme-settings.tsx`, `visualizer-settings-form.tsx`, `react-window-v2`, `playlist-query-builder.tsx`, `item-detail-list.tsx`, `playlist-query-editor.tsx`, `release-notes-modal.tsx`, `i18n.ts`, `mobile-fullscreen-player.tsx`, `album-artist-detail-content.tsx`, `sidebar-playlist-list.tsx`?**
-  _High betweenness centrality (0.260) - this node is a cross-community bridge._
-- **Why does `i0t()` connect `i0t` to `.resolve`, `kP`, `find`, `Al`, `jr`, `o`, `mCe`, `gs`, `$_`, `d2`, `oo`, `.toString`, `nn`, `n`, `x`, `vo`, `.toLowerCase`?**
-  _High betweenness centrality (0.231) - this node is a cross-community bridge._
+- **Why does `$_` connect `$_` to `dge`, `J5t`, `find`, `oVe`, `.init`, `Gc`, `yit`, `wJ`, `iW`, `n`, `eWe`, `St`, `oL`, `mL`, `.toLowerCase`, `sct`, `assets/feishin-personal-os.js`, `.lt`, `bze`, `kot`, `i`, `ije`, `hit`, `.update`, `Su`, `mje`, `yN`, `.resolve`, `.applyMatrix4`, `K1`, `mW`, `fa`, `mCe`, `nye`, `.catch`, `se`, `fje`, `has`, `lct`, `cje`, `nct`, `.update`, `tn`, `c`, `nje`, `Dm`, `Gy`, `lye`, `vo`, `xL`, `.toString`, `sJ`, `i0t`, `dje`, `iWe`, `tb`, `._parse`?**
+  _High betweenness centrality (0.332) - this node is a cross-community bridge._
+- **Why does `react-i18next` connect `react-i18next` to `featured-genres.tsx`, `@mantine/core`, `react-router`, `use-artist-albums-grouped.ts`, `item-details-modal.tsx`, `clsx`, `center-controls.tsx`, `library-header.tsx`, `app-menu.tsx`, `shuffle-all-modal.tsx`, `is-electron`, `@mantine/modals`, `item-table-list.tsx`, `i18next`, `use-metadata-editor.ts`, `player-config.tsx`, `@tanstack/react-query`, `package.json`, `renderer/app.tsx`, `dlna-player-engine.tsx`, `playlist-folder-tree.tsx`, `album-detail-content.tsx`, `use-app-tracker.ts`, `song-list-header.tsx`, `eq-settings.tsx`, `sidebar-play-queue.tsx`, `sleep-timer-button.tsx`, `list-filters.tsx`, `theme-settings.tsx`, `visualizer-settings-form.tsx`, `expanded-album-list-item.tsx`, `playlist-query-builder.tsx`, `item-detail-list.tsx`, `release-notes-modal.tsx`, `i18n.ts`, `mobile-fullscreen-player.tsx`, `album-artist-detail-content.tsx`, `dlna-cast-button.tsx`, `player-filter-settings.tsx`, `sidebar-playlist-list.tsx`?**
+  _High betweenness centrality (0.255) - this node is a cross-community bridge._
+- **Why does `i0t()` connect `i0t` to `find`, `Ts`, `$_`, `n`, `.toLowerCase`, `SP`, `.lt`, `i`, `Ni`, `d2`, `.resolve`, `mCe`, `x`, `jr`, `gs`, `vo`, `Ho`, `.toString`, `Qw`, `kP`?**
+  _High betweenness centrality (0.214) - this node is a cross-community bridge._
 - **Are the 151 inferred relationships involving `$_` (e.g. with `_0e()` and `_7e()`) actually correct?**
   _`$_` has 151 INFERRED edges - model-reasoned connections that need verification._
 - **Are the 73 inferred relationships involving `c()` (e.g. with `aEe` and `f()`) actually correct?**

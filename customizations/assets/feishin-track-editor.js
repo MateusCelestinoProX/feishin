@@ -10,6 +10,9 @@
  */
 
 (function () {
+    if (typeof window === 'undefined') return;
+    if (window.__FEISHIN_TRACK_EDITOR_LOADED__) return;
+    window.__FEISHIN_TRACK_EDITOR_LOADED__ = true;
     console.log('[FeishinTrackEditor] Inicializando Track Editor Liquid Glass...');
 
     function escapeHtml(str) {
@@ -58,15 +61,19 @@
             const auth = window.__FEISHIN_AUTH_STORE__?.getState?.() || {};
             const srv = auth.currentServer || Object.values(auth.serverList || {})[0] || window.__FEISHIN_LIVE_SERVER__;
             let nd = srv?.ndCredential || srv?.token || '';
-            if (!nd) {
+            let cred = srv?.credential || '';
+            if (!nd || !cred) {
                 try {
                     const raw = JSON.parse(localStorage.getItem('store_authentication') || '{}');
-                    nd = raw?.state?.currentServer?.ndCredential || raw?.state?.currentServer?.token || '';
+                    const cs = raw?.state?.currentServer;
+                    if (!nd) nd = cs?.ndCredential || cs?.token || '';
+                    if (!cred) cred = cs?.credential || '';
                 } catch (e) {}
             }
             return {
                 ...extra,
                 ...(nd ? { 'X-ND-Token': nd } : {}),
+                ...(cred ? { 'X-Subsonic-Cred': cred } : {}),
                 ...(window.__FEISHIN_ENGINE_TOKEN__ ? { 'X-Engine-Token': window.__FEISHIN_ENGINE_TOKEN__ } : {})
             };
         }

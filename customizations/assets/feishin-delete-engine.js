@@ -9,6 +9,9 @@
  */
 
 (function () {
+    if (typeof window === 'undefined') return;
+    if (window.__FEISHIN_DELETE_ENGINE_LOADED__) return;
+    window.__FEISHIN_DELETE_ENGINE_LOADED__ = true;
     console.log('[FeishinDeleteEngine] Inicializando motor de exclusão e sincronização...');
 
     let lastTargetRow = null;
@@ -33,15 +36,19 @@
         const auth = window.__FEISHIN_AUTH_STORE__?.getState?.() || {};
         const srv = auth.currentServer || Object.values(auth.serverList || {})[0] || window.__FEISHIN_LIVE_SERVER__;
         let nd = srv?.ndCredential || srv?.token || '';
-        if (!nd) {
+        let cred = srv?.credential || '';
+        if (!nd || !cred) {
             try {
                 const raw = JSON.parse(localStorage.getItem('store_authentication') || '{}');
-                nd = raw?.state?.currentServer?.ndCredential || raw?.state?.currentServer?.token || '';
+                const cs = raw?.state?.currentServer;
+                if (!nd) nd = cs?.ndCredential || cs?.token || '';
+                if (!cred) cred = cs?.credential || '';
             } catch (e) {}
         }
         return {
             ...extra,
             ...(nd ? { 'X-ND-Token': nd } : {}),
+            ...(cred ? { 'X-Subsonic-Cred': cred } : {}),
             ...(window.__FEISHIN_ENGINE_TOKEN__ ? { 'X-Engine-Token': window.__FEISHIN_ENGINE_TOKEN__ } : {})
         };
     }
@@ -667,28 +674,42 @@
     setTimeout(attachTrackPageDeleteOption, 1200);
 
     // 7. Sincronização em Tempo Real via Server-Sent Events (SSE)
+    window.addEventListener('feishin:sse-event', (e) => {
+        if (e?.detail?.type === 'track_deleted' && e.detail.data) {
+            try {
+                const data = typeof e.detail.data === 'string' ? JSON.parse(e.detail.data) : e.detail.data;
+                purgeSongFromUI(data.id, data.title);
+                showGlassToast('Sincronização VPS', `"${data.title || 'Música'}" foi removida do servidor.`);
+            } catch (err) {}
+        }
+    });
+
     function initRealtimeSync() {
         let es = null;
 
         function connect() {
+            if (window.__PERSONAL_OS_SSE_ACTIVE__) return;
             try {
                 const serverUrl = getServerUrl();
                 let ndToken = '';
+                let cred = '';
                 try {
                     const raw = JSON.parse(localStorage.getItem('store_authentication') || '{}');
-                    ndToken = raw?.state?.currentServer?.ndCredential || raw?.state?.currentServer?.token || '';
+                    const cs = raw?.state?.currentServer;
+                    ndToken = cs?.ndCredential || cs?.token || '';
+                    cred = cs?.credential || '';
                 } catch (e) {}
-                if (!ndToken) {
-                    ndToken = window.__FEISHIN_AUTH_STORE__?.getState?.()?.currentServer?.ndCredential ||
-                              window.__FEISHIN_LIVE_SERVER__?.ndCredential || '';
-                }
-                if (!serverUrl || (!ndToken && !window.__FEISHIN_ENGINE_TOKEN__)) {
+                const stSrv = window.__FEISHIN_AUTH_STORE__?.getState?.()?.currentServer || window.__FEISHIN_LIVE_SERVER__;
+                if (!ndToken) ndToken = stSrv?.ndCredential || stSrv?.token || '';
+                if (!cred) cred = stSrv?.credential || '';
+                if (!serverUrl || (!ndToken && !cred && !window.__FEISHIN_ENGINE_TOKEN__)) {
                     setTimeout(connect, 2500);
                     return;
                 }
                 let eventsUrl = `${serverUrl.replace(/\/$/, '')}/api/engine/events`;
-                if (!window.__FEISHIN_ENGINE_TOKEN__ && ndToken) {
-                    eventsUrl += `?nd_token=${encodeURIComponent(ndToken)}`;
+                if (!window.__FEISHIN_ENGINE_TOKEN__) {
+                    if (ndToken) eventsUrl += `?nd_token=${encodeURIComponent(ndToken)}`;
+                    else if (cred) eventsUrl += `?subsonic_cred=${encodeURIComponent(cred)}`;
                 }
                 es = new EventSource(eventsUrl);
 

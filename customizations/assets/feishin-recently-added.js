@@ -5,6 +5,9 @@
 // ==========================================================================
 
 (function() {
+  if (typeof window === 'undefined') return;
+  if (window.__FEISHIN_RECENTLY_ADDED_LOADED__) return;
+  window.__FEISHIN_RECENTLY_ADDED_LOADED__ = true;
   console.log('[Recently Added Engine] Inicializando Adicionadas Recentemente (Samsung Music MediaStore Chronology)...');
 
   const STORAGE_CACHE_KEY = 'feishin_recently_added_cache_v9_live_sync';
@@ -63,21 +66,25 @@
   }
 
   function getEngineHeaders(extra = {}) {
-    const { token } = getAuthInfo();
+    const { token, cred } = getAuthInfo();
     const headers = { ...extra };
     if (token) headers['X-ND-Token'] = token;
+    if (cred) headers['X-Subsonic-Cred'] = cred;
     if (window.__FEISHIN_ENGINE_TOKEN__) headers['X-Engine-Token'] = window.__FEISHIN_ENGINE_TOKEN__;
     return headers;
   }
 
   function getEventsUrl(cleanUrl) {
-    const { token } = getAuthInfo();
+    const { token, cred } = getAuthInfo();
     const base = `${cleanUrl}/api/engine/events`;
     if (window.__FEISHIN_ENGINE_TOKEN__) {
       return base;
     }
     if (token) {
       return `${base}?nd_token=${encodeURIComponent(token)}`;
+    }
+    if (cred) {
+      return `${base}?subsonic_cred=${encodeURIComponent(cred)}`;
     }
     return base;
   }
@@ -1655,16 +1662,43 @@
   }
   scheduleMount();
 
-  // SSE Realtime auto-update from VPS Music Engine com reconexão resiliente
+  // SSE Realtime auto-update (usa o canal único do Personal OS quando ativo, com fallback próprio)
   let sseInstance = null;
   let sseReconnectTimer = null;
+  const handleSsePayload = (evType, rawData) => {
+    if (evType === 'tags_updated') {
+      if (window.location.hash.includes('recently-added')) {
+        setTimeout(renderViewContentOnly, 250);
+      }
+      return;
+    }
+    if (evType === 'track_deleted' && rawData) {
+      try {
+        const info = typeof rawData === 'string' ? JSON.parse(rawData) : rawData;
+        if (info?.id) {
+          window.__FEISHIN_RECENTLY_ADDED__?.removeSong?.(info.id, info.title);
+        }
+      } catch (e) {}
+    }
+    loadInitialSongs(true);
+    setTimeout(() => loadInitialSongs(true), 1200);
+  };
+
+  window.addEventListener('feishin:sse-event', (e) => {
+    const detail = e?.detail;
+    if (detail?.type) {
+      handleSsePayload(detail.type, detail.data);
+    }
+  });
+
   function connectSSE() {
+    if (window.__PERSONAL_OS_SSE_ACTIVE__) return;
     if (sseInstance) {
       try { sseInstance.close(); } catch (e) {}
       sseInstance = null;
     }
     const auth = getAuthInfo();
-    if (!auth || !auth.url || (!auth.token && !window.__FEISHIN_ENGINE_TOKEN__)) {
+    if (!auth || !auth.url || (!auth.token && !auth.cred && !window.__FEISHIN_ENGINE_TOKEN__)) {
       clearTimeout(sseReconnectTimer);
       sseReconnectTimer = setTimeout(connectSSE, 2000);
       return;
@@ -1676,20 +1710,7 @@
 
       const onTrackChange = (ev) => {
         console.log(`[Recently Added] Evento SSE (${ev.type}) recebido. Revalidando faixas...`);
-        if (ev.type === 'track_deleted' && ev.data) {
-          try {
-            const info = JSON.parse(ev.data);
-            if (info?.id) {
-              window.__FEISHIN_RECENTLY_ADDED__?.removeSong?.(info.id, info.title);
-            }
-          } catch (e) {}
-        }
-        loadInitialSongs(true);
-        if (typeof window.feishinRefreshLibrary === 'function') {
-          window.feishinRefreshLibrary(ev.type);
-        }
-        setTimeout(() => loadInitialSongs(true), 1200);
-        setTimeout(() => loadInitialSongs(true), 3200);
+        handleSsePayload(ev.type, ev.data);
       };
 
       sseInstance.addEventListener('track_uploaded', onTrackChange);
@@ -1698,11 +1719,7 @@
       sseInstance.addEventListener('track_updated', onTrackChange);
       sseInstance.addEventListener('track_deleted', onTrackChange);
       sseInstance.addEventListener('chronology_updated', onTrackChange);
-      sseInstance.addEventListener('tags_updated', () => {
-        if (window.location.hash.includes('recently-added')) {
-          setTimeout(renderViewContentOnly, 250);
-        }
-      });
+      sseInstance.addEventListener('tags_updated', onTrackChange);
 
       sseInstance.onerror = () => {
         if (sseInstance) {
@@ -1717,7 +1734,7 @@
       sseReconnectTimer = setTimeout(connectSSE, 8000);
     }
   }
-  connectSSE();
+  setTimeout(connectSSE, 4000);
 
   // Escuta evento customizado de refresh emitido pelo Personal OS ou core Feishin
   window.addEventListener('feishin:refresh-library', () => {

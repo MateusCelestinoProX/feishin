@@ -7,6 +7,38 @@
   console.log('[Feishin Analytics] Inicializando Music Analytics Engine...');
 
   const STORAGE_KEY = 'feishin_music_analytics_v1';
+
+  function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  function safeBgCssUrl(url) {
+    if (!url) return 'none';
+    const raw = String(url).trim();
+    if (/^(javascript|vbscript|data:text\/html):/i.test(raw)) return 'none';
+    const clean = raw.replace(/['"()\\\r\n]/g, (ch) => {
+      if (ch === "'") return '%27';
+      if (ch === '"') return '%22';
+      if (ch === '(') return '%28';
+      if (ch === ')') return '%29';
+      return '';
+    });
+    return `url('${escapeHtml(clean)}')`;
+  }
+
+  const ANALYTICS_FALLBACK_SVGS = {
+    podium: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='200' fill='%23161b2a'><rect width='100%25' height='100%25'/></svg>",
+    rank: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='44' height='44' fill='%23222'><rect width='44' height='44'/></svg>",
+    artist: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'><circle cx='20' cy='20' r='20' fill='%23334'/></svg>",
+    album: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'><rect width='40' height='40' fill='%23223'/></svg>",
+    history: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='36' height='36'><rect width='36' height='36' fill='%23223'/></svg>"
+  };
   let activeTab = localStorage.getItem('feishin_home_active_tab') || 'feed'; // 'feed' | 'analytics'
   let currentTimeframe = 'lifetime'; // 'lifetime' | '30d' | '7d' | 'today'
   let isFetching = false;
@@ -196,10 +228,10 @@
       if (root[fiberKey]) scan(root[fiberKey]);
     }
 
-    // Fallback known active server
-    if (!url) url = 'https://instance-20260907-0637.tail798a9b.ts.net:4533';
-    if (!cred) cred = 'u=MateusCelestinoPRO&s=1db6bd&t=d8a85b5607aa399b374a131f3b77c1dc';
-    if (!serverId) serverId = 'FsiBb_mTdwLVTb1o_94bm';
+    const live = window.__FEISHIN_LIVE_SERVER__;
+    if (!url && live?.url) url = live.url;
+    if (!cred && live?.credential) cred = live.credential;
+    if (!serverId && live?.id) serverId = live.id;
 
     return { url, cred, serverId };
   }
@@ -258,65 +290,67 @@
         });
       }
 
-      // 2. Fetch Frequent Albums from Subsonic
-      const resFrequent = await fetch(`${url}/rest/getAlbumList2.view?type=frequent&size=25&f=json&v=1.13.0&c=Feishin&${cred}`, { signal: AbortSignal.timeout(4000) });
-      const dataFrequent = await resFrequent.json();
-      const frequentAlbums = dataFrequent?.['subsonic-response']?.albumList2?.album || [];
+      if (url && cred) {
+        // 2. Fetch Frequent Albums from Subsonic
+        const resFrequent = await fetch(`${url}/rest/getAlbumList2.view?type=frequent&size=25&f=json&v=1.13.0&c=Feishin&${cred}`, { signal: AbortSignal.timeout(4000) });
+        const dataFrequent = await resFrequent.json();
+        const frequentAlbums = dataFrequent?.['subsonic-response']?.albumList2?.album || [];
 
-      // 3. Fetch Recent Albums
-      const resRecent = await fetch(`${url}/rest/getAlbumList2.view?type=recent&size=15&f=json&v=1.13.0&c=Feishin&${cred}`, { signal: AbortSignal.timeout(4000) });
-      const dataRecent = await resRecent.json();
-      const recentAlbums = dataRecent?.['subsonic-response']?.albumList2?.album || [];
+        // 3. Fetch Recent Albums
+        const resRecent = await fetch(`${url}/rest/getAlbumList2.view?type=recent&size=15&f=json&v=1.13.0&c=Feishin&${cred}`, { signal: AbortSignal.timeout(4000) });
+        const dataRecent = await resRecent.json();
+        const recentAlbums = dataRecent?.['subsonic-response']?.albumList2?.album || [];
 
-      const uniqueAlbums = new Map();
-      [...frequentAlbums, ...recentAlbums].forEach(a => { if (a && a.id) uniqueAlbums.set(a.id, a); });
+        const uniqueAlbums = new Map();
+        [...frequentAlbums, ...recentAlbums].forEach(a => { if (a && a.id) uniqueAlbums.set(a.id, a); });
 
-      // Fetch tracks in parallel chunks (max 15 albums)
-      const albumsToFetch = Array.from(uniqueAlbums.values()).slice(0, 15);
-      await Promise.all(albumsToFetch.map(async (albumObj) => {
-        try {
-          const aRes = await fetch(`${url}/rest/getAlbum.view?id=${albumObj.id}&f=json&v=1.13.0&c=Feishin&${cred}`, { signal: AbortSignal.timeout(3500) });
-          const aData = await aRes.json();
-          const songs = aData?.['subsonic-response']?.album?.song || [];
+        // Fetch tracks in parallel chunks (max 15 albums)
+        const albumsToFetch = Array.from(uniqueAlbums.values()).slice(0, 15);
+        await Promise.all(albumsToFetch.map(async (albumObj) => {
+          try {
+            const aRes = await fetch(`${url}/rest/getAlbum.view?id=${encodeURIComponent(albumObj.id)}&f=json&v=1.13.0&c=Feishin&${cred}`, { signal: AbortSignal.timeout(3500) });
+            const aData = await aRes.json();
+            const songs = aData?.['subsonic-response']?.album?.song || [];
 
-          for (const s of songs) {
-            const pCount = s.playCount || (albumObj.playCount && songs.length === 1 ? albumObj.playCount : 0);
-            const dur = s.duration || 0;
-            const coverArt = s.coverArt || albumObj.coverArt || '';
-            const genre = s.genre || 'Desconhecido';
+            for (const s of songs) {
+              const pCount = s.playCount || (albumObj.playCount && songs.length === 1 ? albumObj.playCount : 0);
+              const dur = s.duration || 0;
+              const coverArt = s.coverArt || albumObj.coverArt || '';
+              const genre = s.genre || 'Desconhecido';
 
-            songsMap.set(s.id, {
-              id: s.id,
-              title: s.title || s.name,
-              artist: s.artist || albumObj.artist || '[Unknown Artist]',
-              album: s.album || albumObj.title || albumObj.name || '',
-              genre: genre,
-              year: s.year || albumObj.year,
-              durationSec: dur,
-              serverPlayCount: pCount,
-              coverArt: coverArt,
-              _serverId: serverId,
-              _serverType: 'navidrome',
-              _itemType: 'song'
-            });
-
-            if (!albumsMap.has(albumObj.id)) {
-              albumsMap.set(albumObj.id, {
-                id: albumObj.id,
-                title: albumObj.title || albumObj.name,
-                artist: albumObj.artist,
-                coverArt: albumObj.coverArt,
-                playCount: albumObj.playCount || 0,
-                year: albumObj.year,
-                totalPlayTimeSec: 0,
-                songCount: songs.length
+              songsMap.set(s.id, {
+                id: s.id,
+                title: s.title || s.name,
+                artist: s.artist || albumObj.artist || '[Unknown Artist]',
+                album: s.album || albumObj.title || albumObj.name || '',
+                genre: genre,
+                year: s.year || albumObj.year,
+                durationSec: dur,
+                serverPlayCount: pCount,
+                coverArt: coverArt,
+                _serverId: serverId,
+                _serverType: 'navidrome',
+                _itemType: 'song'
               });
-            }
 
-            genresMap.set(genre, (genresMap.get(genre) || 0) + (pCount * dur));
-          }
-        } catch(e) {}
-      }));
+              if (!albumsMap.has(albumObj.id)) {
+                albumsMap.set(albumObj.id, {
+                  id: albumObj.id,
+                  title: albumObj.title || albumObj.name,
+                  artist: albumObj.artist,
+                  coverArt: albumObj.coverArt,
+                  playCount: albumObj.playCount || 0,
+                  year: albumObj.year,
+                  totalPlayTimeSec: 0,
+                  songCount: songs.length
+                });
+              }
+
+              genresMap.set(genre, (genresMap.get(genre) || 0) + (pCount * dur));
+            }
+          } catch(e) {}
+        }));
+      }
 
       // Also incorporate all songs already in local real-time storage
       Object.values(localData.songs || {}).forEach(ls => {
@@ -563,6 +597,7 @@
   function getCoverUrl(coverId) {
     if (!coverId) return '';
     const { url, cred } = getSubsonicCredentials();
+    if (!url || !cred) return '';
     return `${url}/rest/getCoverArt.view?id=${encodeURIComponent(coverId)}&${cred}&v=1.13.0&c=Feishin&size=300`;
   }
 
@@ -758,8 +793,8 @@
             const isSongPlaying = (s.id === currentPlayingId) && isPlaying;
 
             return `
-              <div class="podium-card glass-panel podium-${medal} ${isSongPlaying ? 'is-playing' : ''}" data-track-id="${s.id}">
-                <div class="podium-ambient-backdrop" style="background-image: url('${coverUrl}');"></div>
+              <div class="podium-card glass-panel podium-${medal} ${isSongPlaying ? 'is-playing' : ''}" data-track-id="${escapeHtml(s.id)}">
+                <div class="podium-ambient-backdrop" style="background-image: ${safeBgCssUrl(coverUrl)};"></div>
 
                 <div class="podium-card-header">
                   <div class="podium-rank-pill podium-rank-${medal}">
@@ -775,8 +810,8 @@
                 </div>
 
                 <div class="podium-media-wrap">
-                  <img class="podium-cover-image" src="${coverUrl || ''}" alt="${s.title}" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'300\\' height=\\'200\\' fill=\\'%23161b2a\\'><rect width=\\'100%\\' height=\\'100%\\'/></svg>'">
-                  <div class="podium-play-trigger" data-action="play-track" data-track-id="${s.id}" title="Reproduzir ${s.title}">
+                  <img class="podium-cover-image" src="${escapeHtml(coverUrl || ANALYTICS_FALLBACK_SVGS.podium)}" alt="${escapeHtml(s.title)}" data-fallback="podium">
+                  <div class="podium-play-trigger" data-action="play-track" data-track-id="${escapeHtml(s.id)}" title="Reproduzir ${escapeHtml(s.title)}">
                     <div class="podium-play-fab">
                       ${isSongPlaying ? `
                         <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
@@ -788,13 +823,13 @@
                 </div>
 
                 <div class="podium-meta">
-                  <h3 class="podium-song-title" title="${s.title}">${s.title}</h3>
-                  <p class="podium-song-artist" title="${s.artist}"><span>${s.artist}</span>${s.album && s.album !== s.title ? `<span class="meta-separator">•</span><span>${s.album}</span>` : ''}</p>
+                  <h3 class="podium-song-title" title="${escapeHtml(s.title)}">${escapeHtml(s.title)}</h3>
+                  <p class="podium-song-artist" title="${escapeHtml(s.artist)}"><span>${escapeHtml(s.artist)}</span>${s.album && s.album !== s.title ? `<span class="meta-separator">•</span><span>${escapeHtml(s.album)}</span>` : ''}</p>
 
                   <div class="podium-stat-bar">
                     <div class="podium-stat-col">
                       <span class="podium-stat-caption">TEMPO DE REPRODUÇÃO</span>
-                      <span class="podium-stat-highlight podium-color-${medal}" id="podium-time-${s.id}">${formatPlayTime(s.totalPlayTimeSec)}</span>
+                      <span class="podium-stat-highlight podium-color-${medal}" id="podium-time-${escapeHtml(s.id)}">${formatPlayTime(s.totalPlayTimeSec)}</span>
                     </div>
                     <div class="podium-stat-badge">
                       <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
@@ -826,7 +861,7 @@
                 const isRowPlaying = (s.id === currentPlayingId) && isPlaying;
 
                 return `
-                  <div class="ranking-table-row ${isRowPlaying ? 'is-current' : ''}" data-action="play-track" data-track-id="${s.id}">
+                  <div class="ranking-table-row ${isRowPlaying ? 'is-current' : ''}" data-action="play-track" data-track-id="${escapeHtml(s.id)}">
                     <span class="ranking-rank-num">
                       ${isRowPlaying ? `
                         <span class="eq-wave"><span class="b1"></span><span class="b2"></span><span class="b3"></span></span>
@@ -834,17 +869,17 @@
                     </span>
                     <div class="ranking-track-col">
                       <div class="ranking-thumb">
-                        <img src="${coverUrl || ''}" alt="${s.title}" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'44\\' height=\\'44\\' fill=\\'%23222\\'><rect width=\\'44\\' height=\\'44\\'/></svg>'">
+                        <img src="${escapeHtml(coverUrl || ANALYTICS_FALLBACK_SVGS.rank)}" alt="${escapeHtml(s.title)}" data-fallback="rank">
                         <div class="ranking-thumb-play">
                           <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
                         </div>
                       </div>
                       <div class="ranking-track-details">
-                        <span class="ranking-track-title" title="${s.title}">${s.title}</span>
-                        <span class="ranking-track-artist" title="${s.artist}">${s.artist}</span>
+                        <span class="ranking-track-title" title="${escapeHtml(s.title)}">${escapeHtml(s.title)}</span>
+                        <span class="ranking-track-artist" title="${escapeHtml(s.artist)}">${escapeHtml(s.artist)}</span>
                       </div>
                     </div>
-                    <span class="ranking-album-col" title="${s.album}">${s.album || '—'}</span>
+                    <span class="ranking-album-col" title="${escapeHtml(s.album)}">${escapeHtml(s.album || '—')}</span>
                     <span class="ranking-duration-col">${formatDuration(s.durationSec)}</span>
                     <span class="ranking-plays-col">${s.totalPlays}</span>
                     <div class="ranking-playtime-col">
@@ -882,12 +917,13 @@
           <div class="mini-stats-list">
             ${stats.artists.slice(0, 6).map((art, idx) => {
               const pct = stats.totalPlayTimeSec > 0 ? Math.round((art.totalPlayTimeSec / stats.totalPlayTimeSec) * 100) : 0;
+              const artCover = getCoverUrl(art.coverArt) || ANALYTICS_FALLBACK_SVGS.artist;
               return `
                 <div class="mini-stat-item">
                   <div class="mini-stat-left">
-                    <img class="artist-avatar" src="${getCoverUrl(art.coverArt)}" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'40\\' height=\\'40\\'><circle cx=\\'20\\' cy=\\'20\\' r=\\'20\\' fill=\\'%23334\\'/></svg>'">
+                    <img class="artist-avatar" src="${escapeHtml(artCover)}" alt="${escapeHtml(art.name)}" data-fallback="artist">
                     <div class="mini-stat-names">
-                      <span class="mini-stat-main">${idx + 1}. ${art.name}</span>
+                      <span class="mini-stat-main">${idx + 1}. ${escapeHtml(art.name)}</span>
                       <span class="mini-stat-sub">${art.totalPlays} ${art.totalPlays === 1 ? 'stream' : 'streams'}</span>
                     </div>
                   </div>
@@ -916,13 +952,14 @@
           </div>
           <div class="mini-stats-list">
             ${stats.albums.filter(a => a.totalPlayTimeSec > 0).slice(0, 6).map((alb, idx) => {
+              const albCover = getCoverUrl(alb.coverArt) || ANALYTICS_FALLBACK_SVGS.album;
               return `
                 <div class="mini-stat-item">
                   <div class="mini-stat-left">
-                    <img class="album-avatar" src="${getCoverUrl(alb.coverArt)}" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'40\\' height=\\'40\\'><rect width=\\'40\\' height=\\'40\\' fill=\\'%23223\\'/></svg>'">
+                    <img class="album-avatar" src="${escapeHtml(albCover)}" alt="${escapeHtml(alb.title)}" data-fallback="album">
                     <div class="mini-stat-names">
-                      <span class="mini-stat-main">${idx + 1}. ${alb.title}</span>
-                      <span class="mini-stat-sub">${alb.artist} ${alb.year ? '• ' + alb.year : ''}</span>
+                      <span class="mini-stat-main">${idx + 1}. ${escapeHtml(alb.title)}</span>
+                      <span class="mini-stat-sub">${escapeHtml(alb.artist)} ${alb.year ? '• ' + escapeHtml(alb.year) : ''}</span>
                     </div>
                   </div>
                   <div class="mini-stat-right">
@@ -1028,20 +1065,22 @@
             </div>
           </div>
           <div class="stream-history-list">
-            ${stats.history.slice(0, 8).map(h => `
-              <div class="stream-history-item" data-action="play-track" data-track-id="${h.id}">
+            ${stats.history.slice(0, 8).map(h => {
+              const histCover = getCoverUrl(h.coverArt) || ANALYTICS_FALLBACK_SVGS.history;
+              return `
+              <div class="stream-history-item" data-action="play-track" data-track-id="${escapeHtml(h.id)}">
                 <div class="stream-history-left">
-                  <img class="stream-history-thumb" src="${getCoverUrl(h.coverArt)}" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'36\\' height=\\'36\\'><rect width=\\'36\\' height=\\'36\\' fill=\\'%23223\\'/></svg>'">
+                  <img class="stream-history-thumb" src="${escapeHtml(histCover)}" alt="${escapeHtml(h.title)}" data-fallback="history">
                   <div class="stream-history-names">
-                    <span class="stream-history-title">${h.title}</span>
-                    <span class="stream-history-meta">${h.artist} • ${h.album}</span>
+                    <span class="stream-history-title">${escapeHtml(h.title)}</span>
+                    <span class="stream-history-meta">${escapeHtml(h.artist)} • ${escapeHtml(h.album)}</span>
                   </div>
                 </div>
                 <div class="stream-history-time">
                   <span>${formatPlayTime(h.seconds)}</span> • ${new Date(h.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                 </div>
               </div>
-            `).join('')}
+            `; }).join('')}
           </div>
         </div>
       ` : ''}
@@ -1095,7 +1134,10 @@
     try {
       const hash = window.location.hash || '';
       const isAnalyticsRoute = hash.includes('analytics');
-      const isHomeRoute = hash === '#/' || hash === '' || hash === '#' || hash.includes('home');
+
+      // Purga completa e definitiva de qualquer resquício da antiga home bar
+      const oldSwitcher = document.getElementById('feishin-home-tabs-bar');
+      if (oldSwitcher) oldSwitcher.remove();
 
       // Ensure sidebar navigation item exists
       ensureSidebarAnalyticsItem();
@@ -1105,7 +1147,7 @@
 
       let dashContainer = document.getElementById('feishin-analytics-dashboard');
 
-      const shouldShowAnalytics = isAnalyticsRoute || (isHomeRoute && activeTab === 'analytics');
+      const shouldShowAnalytics = isAnalyticsRoute;
 
       if (shouldShowAnalytics) {
         if (!dashContainer) {
@@ -1136,79 +1178,22 @@
         // Restore visibility of other elements inside mainContainer only if no other custom view is active
         const isOtherCustom = hash.includes('recently-added') || hash.startsWith('#/library/genres') || hash.startsWith('#/library/tags');
         if (!isOtherCustom) {
-          Array.from(mainContainer.children).forEach(child => {
-            if (child !== dashContainer && child.id !== 'feishin-recently-added-view' && child.id !== 'fs-tags-page-mount' && child.style.display === 'none') {
-              child.style.display = '';
-            }
+          [
+            mainContainer,
+            document.querySelector('.fs-main-content-module-main-content-body'),
+            document.querySelector('.fs-mobile-layout-module-main-content'),
+            document.querySelector('main')
+          ].filter(Boolean).forEach(el => {
+            Array.from(el.children).forEach(child => {
+              if (child !== dashContainer && child.id !== 'feishin-recently-added-view' && child.id !== 'fs-tags-page-mount' && child.style.display === 'none') {
+                child.style.display = '';
+              }
+            });
           });
         }
 
         const sidebarItem = document.getElementById('personal-os-sidebar-analytics-item');
         if (sidebarItem) sidebarItem.classList.remove('active');
-      }
-
-      // If on Home route, also mount the Tab Switcher in Home stack so user can toggle tabs
-      if (isHomeRoute) {
-        const stack = getHomeStack();
-        if (stack) {
-          let switcher = document.getElementById('feishin-home-tabs-bar');
-          if (!switcher) {
-            switcher = document.createElement('div');
-            switcher.id = 'feishin-home-tabs-bar';
-            switcher.className = 'feishin-home-tabs-container';
-            switcher.innerHTML = `
-              <div class="feishin-home-tabs-group">
-                <button class="feishin-tab-btn ${activeTab === 'feed' ? 'active' : ''}" data-tab="feed" type="button">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
-                  </svg>
-                  <span>Início & Descobertas</span>
-                </button>
-                <button class="feishin-tab-btn ${activeTab === 'analytics' ? 'active' : ''}" data-tab="analytics" type="button">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M18 20V10M12 20V4M6 20v-6"/>
-                  </svg>
-                  <span>Painel de Analytics</span>
-                  <span class="tab-badge-live"><span class="pulse-dot"></span> LIVE</span>
-                </button>
-              </div>
-              <div class="feishin-home-tabs-right">
-                <span class="feishin-live-sync-pill">● Navidrome VPS</span>
-                <button class="feishin-refresh-btn" id="feishin-analytics-refresh-btn" type="button" title="Atualizar Métricas">
-                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5">
-                    <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.3"/>
-                  </svg>
-                  <span>Atualizar</span>
-                </button>
-              </div>
-            `;
-            stack.prepend(switcher);
-
-            switcher.querySelectorAll('.feishin-tab-btn').forEach(btn => {
-              btn.onclick = (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                const targetTab = btn.getAttribute('data-tab');
-                switchTab(targetTab);
-              };
-            });
-
-            const refreshBtn = switcher.querySelector('#feishin-analytics-refresh-btn');
-            if (refreshBtn) {
-              refreshBtn.onclick = async (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                refreshBtn.classList.add('rotating');
-                cachedLibraryStats = null;
-                await updateDashboardContent();
-                setTimeout(() => refreshBtn.classList.remove('rotating'), 600);
-              };
-            }
-          }
-        }
-      } else {
-        const switcher = document.getElementById('feishin-home-tabs-bar');
-        if (switcher) switcher.remove();
       }
     } finally {
       isMounting = false;
@@ -1263,6 +1248,17 @@
     if (prevScroll > 0) {
       container.scrollTop = prevScroll;
     }
+
+    // Safe programmatic image error fallbacks (no inline onerror handlers)
+    container.querySelectorAll('img[data-fallback]').forEach(img => {
+      const kind = img.getAttribute('data-fallback');
+      const fallbackSrc = ANALYTICS_FALLBACK_SVGS[kind] || ANALYTICS_FALLBACK_SVGS.rank;
+      img.addEventListener('error', () => {
+        if (img.src !== fallbackSrc) {
+          img.src = fallbackSrc;
+        }
+      }, { once: true });
+    });
 
     // Attach Play Click Handlers
     container.querySelectorAll('[data-action="play-track"]').forEach(el => {
@@ -1355,6 +1351,9 @@
   window.addEventListener('popstate', () => {
     scheduleMount();
   });
+  window.addEventListener('feishin:routechange', () => {
+    scheduleMount();
+  });
   setInterval(() => {
     const hash = window.location.hash || '';
     const shouldShow = hash.includes('analytics') || (activeTab === 'analytics' && (hash === '#/' || hash === '' || hash.includes('home')));
@@ -1364,7 +1363,7 @@
     } else if (!shouldShow && dash && dash.style.display !== 'none') {
       scheduleMount();
     }
-  }, 1200);
+  }, 250);
 
   const domObserver = new MutationObserver((mutations) => {
     let shouldSchedule = false;
