@@ -6722,14 +6722,14 @@ function initPrismaticBurst(container, opts = {}) {
     vec3 ang = vec3(t * 0.31, t * 0.21, t * 0.17);
     mat3 rot3dMat = rotZ(ang.z) * rotY(ang.y) * rotX(ang.x);
 
-    for (int i = 0; i < 40; ++i) {
+    for (int i = 0; i < 24; ++i) {
       vec3 P = marchT * dir;
       P.z -= 2.0;
       float rad = length(P);
       vec3 Pl = P * (10.0 / max(rad, 1e-6));
       Pl = rot3dMat * Pl;
 
-      float stepLen = min(rad - 0.3, n * 0.08) + 0.1;
+      float stepLen = (min(rad - 0.3, n * 0.08) + 0.1) * 1.45;
       float grow = smoothstep(0.35, 3.0, marchT);
       float a1 = amp * grow * bendAngle(Pl * 0.6, t);
       vec3 Pb = Pl;

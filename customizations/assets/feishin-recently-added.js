@@ -15,6 +15,9 @@
   let cachedSongs = [];
   let totalRecordCount = 0;
   let isFetching = false;
+  let lastFetchTimestamp = 0;
+  let visibleRenderLimit = 100;
+  let sentinelObserver = null;
   let searchQuery = '';
   let isMounting = false;
   let mountDebounceTimer = null;
@@ -269,6 +272,7 @@
   // 2. High-Performance Full Library Ingestion Sorted by Live VPS + Samsung Music MediaStore Order
   async function loadInitialSongs(force = false) {
     if (isFetching && !force) return;
+    if (!force && cachedSongs.length > 0 && (Date.now() - lastFetchTimestamp) < 45000) return;
     isFetching = true;
 
     // Purge legacy caches to eliminate stale/inverted state
@@ -338,6 +342,7 @@
 
           cachedSongs = freshSongs;
           totalRecordCount = cachedSongs.length;
+          lastFetchTimestamp = Date.now();
 
           try {
             localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify(cachedSongs.slice(0, 2000)));
@@ -957,10 +962,26 @@
     const groups = groupSongsByCreationHierarchy(songs);
     let globalIndex = 0;
     const isMobile = isMobileLayout();
+    const maxRender = (searchQuery && searchQuery.trim()) ? songs.length : Math.min(songs.length, visibleRenderLimit);
+    const visibleGroups = [];
+    for (let gi = 0; gi < groups.length; gi++) {
+      if (globalIndex >= maxRender) break;
+      const g = groups[gi];
+      const remaining = maxRender - globalIndex;
+      const sliceSongs = g.songs.length > remaining ? g.songs.slice(0, remaining) : g.songs;
+      visibleGroups.push({
+        ...g,
+        totalGroupCount: g.songs.length,
+        songs: sliceSongs
+      });
+      globalIndex += sliceSongs.length;
+    }
+    const totalRendered = globalIndex;
+    globalIndex = 0;
 
     return `
       <div class="ra-hierarchical-sections-container ${isMobile ? 'ra-is-mobile-container' : ''}">
-        ${groups.map(group => {
+        ${visibleGroups.map(group => {
           return `
             <div class="ra-hierarchy-section" id="${escapeHtml(group.key)}">
               <!-- Glass Hierarchy Section Header -->
@@ -971,7 +992,7 @@
                     <span class="ra-hierarchy-title">${escapeHtml(group.title)}</span>
                     <span class="ra-hierarchy-subtitle">${escapeHtml(group.subtitle)}</span>
                   </div>
-                  <span class="ra-hierarchy-count-pill">${group.songs.length} ${group.songs.length === 1 ? 'faixa' : 'faixas'}</span>
+                  <span class="ra-hierarchy-count-pill">${group.totalGroupCount} ${group.totalGroupCount === 1 ? 'faixa' : 'faixas'}</span>
                 </div>
                 <div class="ra-hierarchy-header-right">
                   <button type="button" class="ra-section-play-btn" data-group-key="${escapeHtml(group.key)}" title="Tocar todas desta seção">
@@ -1113,6 +1134,7 @@
             </div>
           `;
         }).join('')}
+        ${totalRendered < songs.length ? `<div id="ra-load-more-sentinel" style="padding: 18px 12px 34px; text-align: center; font-size: 12px; color: rgba(255,255,255,0.45);">Mostrando ${totalRendered.toLocaleString('pt-BR')} de ${songs.length.toLocaleString('pt-BR')} faixas • Role para carregar mais</div>` : ''}
       </div>
     `;
   }
@@ -1269,8 +1291,24 @@
       });
     }
 
-    // Vincular controle dinâmico da barra de ferramentas na rolagem
+    // Vincular controle dinâmico da barra de ferramentas na rolagem + Sentinel Lazy Expand
     bindScrollHandler(container);
+    if (sentinelObserver) {
+      try { sentinelObserver.disconnect(); } catch (e) {}
+      sentinelObserver = null;
+    }
+    const sentinel = document.getElementById('ra-load-more-sentinel');
+    if (sentinel && typeof IntersectionObserver !== 'undefined') {
+      sentinelObserver = new IntersectionObserver((entries) => {
+        if (entries.some(en => en.isIntersecting)) {
+          sentinelObserver.disconnect();
+          sentinelObserver = null;
+          visibleRenderLimit += 180;
+          renderViewContentOnly();
+        }
+      }, { root: container, rootMargin: '600px' });
+      sentinelObserver.observe(sentinel);
+    }
   }
 
   // 6b. Scroll Direction Handler (Sticky Toolbar: Slide Up to Hide, Slide Down to Reveal)
@@ -1436,6 +1474,7 @@
   function ensureRouteObserver() {
     if (routeObserver) return;
     try {
+      let routeObsTimer = null;
       routeObserver = new MutationObserver((mutations) => {
         let shouldSchedule = false;
         for (const m of mutations) {
@@ -1455,18 +1494,21 @@
           shouldSchedule = true;
           break;
         }
-        if (shouldSchedule) {
-          ensureSidebarRecentlyAddedItem();
-          if (window.location.hash.includes('recently-added')) {
-            const mainContainer = getMountContainer();
-            const viewContainer = document.getElementById('feishin-recently-added-view');
-            if (mainContainer && (!viewContainer || viewContainer.parentElement !== mainContainer || viewContainer.style.display === 'none')) {
-              scheduleMount();
+        if (shouldSchedule && !routeObsTimer) {
+          routeObsTimer = setTimeout(() => {
+            routeObsTimer = null;
+            ensureSidebarRecentlyAddedItem();
+            if (window.location.hash.includes('recently-added')) {
+              const mainContainer = getMountContainer();
+              const viewContainer = document.getElementById('feishin-recently-added-view');
+              if (mainContainer && (!viewContainer || viewContainer.parentElement !== mainContainer || viewContainer.style.display === 'none')) {
+                scheduleMount();
+              }
             }
-          }
+          }, 120);
         }
       });
-      routeObserver.observe(document.body, { childList: true, subtree: true });
+      routeObserver.observe(document.getElementById('root') || document.body, { childList: true, subtree: true });
     } catch (e) {}
   }
 
