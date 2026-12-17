@@ -59,12 +59,12 @@ def patch_bundle(file_path):
     ]
 
     for old, new in replacements_playerbar:
-        if old in js:
+        if new in js:
+            print(f"[-] Patch Playerbar já presente: {new[:35]}...")
+        elif old in js:
             js = js.replace(old, new, 1)
             modified = True
             print(f"[✓] Patch Playerbar aplicado: {old[:35]}...")
-        elif new in js:
-            print(f"[-] Patch Playerbar já presente: {new[:35]}...")
         else:
             print(f"[!] Aviso: Padrão não encontrado: {old[:35]}...")
 
@@ -87,12 +87,12 @@ def patch_bundle(file_path):
     ]
 
     for old, new in replacements_tray_stores:
-        if old in js:
+        if new in js:
+            print(f"[-] Patch Tray Store já presente: {new[:35]}...")
+        elif old in js:
             js = js.replace(old, new, 1)
             modified = True
             print(f"[✓] Patch Tray Store aplicado: {old[:35]}...")
-        elif new in js:
-            print(f"[-] Patch Tray Store já presente: {new[:35]}...")
         else:
             print(f"[!] Aviso: Padrão Store não encontrado: {old[:35]}...")
 
@@ -116,12 +116,12 @@ def patch_bundle(file_path):
     ]
 
     for old, new in replacements_scroll:
-        if old in js:
+        if new in js:
+            print(f"[-] Patch Rolagem Alta Velocidade já presente: {new[:35]}...")
+        elif old in js:
             js = js.replace(old, new, 1)
             modified = True
             print(f"[✓] Patch Rolagem Alta Velocidade aplicado: {old[:35]}...")
-        elif new in js:
-            print(f"[-] Patch Rolagem Alta Velocidade já presente: {new[:35]}...")
         else:
             print(f"[!] Aviso: Padrão não encontrado: {old[:35]}...")
 
@@ -137,12 +137,12 @@ def patch_bundle(file_path):
     ]
 
     for old, new in replacements_default_route:
-        if old in js:
+        if new in js:
+            print(f"[-] Patch Rota Inicial já presente: {new[:35]}...")
+        elif old in js:
             js = js.replace(old, new, 1)
             modified = True
             print(f"[✓] Patch Rota Inicial aplicado: {old[:35]}...")
-        elif new in js:
-            print(f"[-] Patch Rota Inicial já presente: {new[:35]}...")
         else:
             print(f"[!] Aviso: Padrão não encontrado: {old[:35]}...")
 
@@ -182,12 +182,12 @@ def patch_bundle(file_path):
     ]
 
     for old, new in replacements_page_removals:
-        if old in js:
+        if new in js:
+            print(f"[-] Patch Remoção de Página já presente: {new[:35]}...")
+        elif old in js:
             js = js.replace(old, new, 1)
             modified = True
             print(f"[✓] Patch Remoção de Página aplicado: {old[:35]}...")
-        elif new in js:
-            print(f"[-] Patch Remoção de Página já presente: {new[:35]}...")
         else:
             print(f"[!] Aviso: Padrão não encontrado: {old[:35]}...")
 
@@ -198,12 +198,12 @@ def patch_bundle(file_path):
     ]
 
     for old, new in replacements_context_menu:
-        if old in js:
+        if new in js:
+            print(f"[-] Patch Menu de Contexto já presente: {new[:35]}...")
+        elif old in js:
             js = js.replace(old, new, 1)
             modified = True
             print(f"[✓] Patch Menu de Contexto aplicado: {old[:35]}...")
-        elif new in js:
-            print(f"[-] Patch Menu de Contexto já presente: {new[:35]}...")
         else:
             print(f"[!] Aviso: Padrão Menu de Contexto não encontrado: {old[:35]}...")
 
@@ -236,12 +236,12 @@ def patch_bundle(file_path):
     ]
 
     for old, new in replacements_queue_playback:
-        if old in js:
+        if new in js:
+            print(f"[-] Patch Fila Completa de Reprodução já presente: {new[:35]}...")
+        elif old in js:
             js = js.replace(old, new)
             modified = True
             print(f"[✓] Patch Fila Completa de Reprodução aplicado: {old[:35]}...")
-        elif new in js:
-            print(f"[-] Patch Fila Completa de Reprodução já presente: {new[:35]}...")
         else:
             print(f"[!] Aviso: Padrão não encontrado: {old[:35]}...")
 

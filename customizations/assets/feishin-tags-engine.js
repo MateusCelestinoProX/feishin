@@ -26,6 +26,7 @@
   const STORAGE_TAGS_KEY = 'feishin_tags_db_v2';
   const STORAGE_TRACKS_KEY = 'feishin_tag_tracks_v2';
   const STORAGE_VIEW_KEY = 'feishin_tags_view_mode';
+  const STORAGE_UPDATED_KEY = 'feishin_tags_updated_at';
 
   class TagsEngine {
     constructor() {
@@ -38,11 +39,84 @@
       this.openedBoxTagId = null;
       this.searchQuery = '';
       this.listeners = new Set();
+      this.clientId = 'tc_' + Math.random().toString(36).slice(2, 10);
+      this.updatedAt = Number(localStorage.getItem(STORAGE_UPDATED_KEY) || '0') || 0;
+      this._pushTimer = null;
 
       this.load();
       if (this.tags.length === 0) {
         this.seedDefaultTags();
       }
+      if (typeof window !== 'undefined') {
+        setTimeout(() => this.syncFromServer(), 1500);
+      }
+    }
+
+    getEngineAuth() {
+      let url = '';
+      let token = '';
+      try {
+        const auth = JSON.parse(localStorage.getItem('store_authentication') || '{}');
+        url = auth?.state?.currentServer?.url || '';
+        token = auth?.state?.currentServer?.ndCredential || auth?.state?.currentServer?.token || '';
+      } catch (e) {}
+      if (!url || !token) {
+        const st = window.__FEISHIN_AUTH_STORE__?.getState?.();
+        const srv = st?.currentServer || Object.values(st?.serverList || {})[0] || window.__FEISHIN_LIVE_SERVER__;
+        if (!url && srv?.url) url = srv.url;
+        if (!token && (srv?.ndCredential || srv?.token)) token = srv.ndCredential || srv.token;
+      }
+      const headers = { 'Accept': 'application/json', 'Content-Type': 'application/json' };
+      if (token) headers['X-ND-Token'] = token;
+      if (window.__FEISHIN_ENGINE_TOKEN__) headers['X-Engine-Token'] = window.__FEISHIN_ENGINE_TOKEN__;
+      return { url: url ? url.replace(/\/$/, '') : '', token, headers };
+    }
+
+    async syncFromServer(sourceClientId = null) {
+      if (sourceClientId && sourceClientId === this.clientId) return;
+      const { url, token, headers } = this.getEngineAuth();
+      if (!url || (!token && !window.__FEISHIN_ENGINE_TOKEN__)) return;
+      try {
+        const res = await fetch(`${url}/api/engine/tags`, { headers, signal: AbortSignal.timeout(5000) });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data?.success) return;
+        const serverTags = Array.isArray(data.tags) ? data.tags : [];
+        const serverTracks = (data.taggedTracks && typeof data.taggedTracks === 'object') ? data.taggedTracks : {};
+        const serverTs = Number(data.updatedAt || 0);
+
+        if (serverTags.length === 0 && this.tags.length > 0) {
+          this.pushToServer();
+          return;
+        }
+        if (serverTs > this.updatedAt && serverTags.length > 0) {
+          this.tags = serverTags;
+          this.taggedTracks = serverTracks;
+          this.updatedAt = serverTs;
+          this.save(true);
+        }
+      } catch (e) {}
+    }
+
+    pushToServer() {
+      clearTimeout(this._pushTimer);
+      this._pushTimer = setTimeout(async () => {
+        const { url, token, headers } = this.getEngineAuth();
+        if (!url || (!token && !window.__FEISHIN_ENGINE_TOKEN__)) return;
+        try {
+          await fetch(`${url}/api/engine/tags`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+              tags: this.tags,
+              taggedTracks: this.taggedTracks,
+              updatedAt: this.updatedAt || Date.now(),
+              clientId: this.clientId
+            }),
+            signal: AbortSignal.timeout(6000)
+          });
+        } catch (e) {}
+      }, 250);
     }
 
     load() {
@@ -63,15 +137,22 @@
       }
     }
 
-    save() {
+    save(skipRemote = false) {
+      if (!skipRemote) {
+        this.updatedAt = Date.now();
+      }
       try {
         localStorage.setItem(STORAGE_TAGS_KEY, JSON.stringify(this.tags));
         localStorage.setItem(STORAGE_TRACKS_KEY, JSON.stringify(this.taggedTracks));
+        localStorage.setItem(STORAGE_UPDATED_KEY, String(this.updatedAt));
       } catch (e) {
         console.error('[Tags Engine] Erro ao salvar tags:', e);
       }
       this.notify();
       this.updateAllVisibleTrackBadges();
+      if (!skipRemote) {
+        this.pushToServer();
+      }
     }
 
     subscribe(fn) {
@@ -273,7 +354,7 @@
       const tags = this.getTagsForSong(song);
       if (!tags || !tags.length) return '';
       return `<span class="fs-track-tag-badges">${tags.map(t => `
-        <span class="fs-track-tag-badge" data-tag-id="${t.id}" title="Tag: ${escapeHtml(t.name)}">
+        <span class="fs-track-tag-badge" data-tag-id="${escapeHtml(t.id)}" title="Tag: ${escapeHtml(t.name)}">
           🏷️ ${escapeHtml(t.name)}
         </span>
       `).join('')}</span>`;
@@ -486,7 +567,7 @@
             artistsContainer.appendChild(badgeWrap);
           }
           const badgesHtml = tags.map(t => `
-            <span class="fs-track-tag-badge" data-tag-id="${t.id}" title="Tag: ${escapeHtml(t.name)}">
+            <span class="fs-track-tag-badge" data-tag-id="${escapeHtml(t.id)}" title="Tag: ${escapeHtml(t.name)}">
               🏷️ ${escapeHtml(t.name)}
             </span>
           `).join('');
@@ -517,7 +598,7 @@
                 genreCell.appendChild(gBadgeWrap);
               }
               const gHtml = tags.map(t => `
-                <span class="fs-track-tag-badge" data-tag-id="${t.id}" title="Tag: ${escapeHtml(t.name)}">
+                <span class="fs-track-tag-badge" data-tag-id="${escapeHtml(t.id)}" title="Tag: ${escapeHtml(t.name)}">
                   🏷️ ${escapeHtml(t.name)}
                 </span>
               `).join('');
@@ -556,7 +637,7 @@
             titleEl.appendChild(badgeWrap);
           }
           const badgesHtml = tags.map(t => `
-            <span class="fs-track-tag-badge" data-tag-id="${t.id}" title="Tag: ${escapeHtml(t.name)}">
+            <span class="fs-track-tag-badge" data-tag-id="${escapeHtml(t.id)}" title="Tag: ${escapeHtml(t.name)}">
               🏷️ ${escapeHtml(t.name)}
             </span>
           `).join('');
@@ -597,7 +678,7 @@
             titleEl.appendChild(badgeWrap);
           }
           const badgesHtml = tags.map(t => `
-            <span class="fs-track-tag-badge" data-tag-id="${t.id}" title="Tag: ${escapeHtml(t.name)}">
+            <span class="fs-track-tag-badge" data-tag-id="${escapeHtml(t.id)}" title="Tag: ${escapeHtml(t.name)}">
               🏷️ ${escapeHtml(t.name)}
             </span>
           `).join('');
@@ -630,7 +711,7 @@
               pbArtist.appendChild(pbBadgeWrap);
             }
             const badgesHtml = tags.map(t => `
-              <span class="fs-track-tag-badge" data-tag-id="${t.id}" title="Tag: ${escapeHtml(t.name)}">
+              <span class="fs-track-tag-badge" data-tag-id="${escapeHtml(t.id)}" title="Tag: ${escapeHtml(t.name)}">
                 🏷️ ${escapeHtml(t.name)}
               </span>
             `).join('');
@@ -662,7 +743,7 @@
             tpTitle.appendChild(tpBadgeWrap);
           }
           const badgesHtml = tags.map(t => `
-            <span class="fs-track-tag-badge" data-tag-id="${t.id}" title="Tag: ${escapeHtml(t.name)}">
+            <span class="fs-track-tag-badge" data-tag-id="${escapeHtml(t.id)}" title="Tag: ${escapeHtml(t.name)}">
               🏷️ ${escapeHtml(t.name)}
             </span>
           `).join('');
@@ -1236,7 +1317,7 @@
         const someChecked = totalInTag > 0 && !allChecked;
 
         return `
-          <div class="fs-tag-assign-row ${allChecked ? 'is-checked' : ''} ${someChecked ? 'is-partial' : ''}" data-tag-id="${tag.id}">
+          <div class="fs-tag-assign-row ${allChecked ? 'is-checked' : ''} ${someChecked ? 'is-partial' : ''}" data-tag-id="${escapeHtml(tag.id)}">
             <div class="fs-tag-assign-row-left">
               <div class="fs-tag-assign-thumb" style="background-image: ${safeCssUrl(tag.heroImage)};"></div>
               <div class="fs-tag-assign-name-wrap">
@@ -1424,7 +1505,6 @@
     };
 
     window.addEventListener('hashchange', checkHeader);
-    setInterval(checkHeader, 1500);
     checkHeader();
   }
 
@@ -1934,12 +2014,40 @@
   }
   // 5. TAGS PAGE VIEW RENDERER (Hero Boxes & Tag Editor + Tabs View)
   function initTagsPageRouter() {
+    let restoreTimer = null;
+
+    function restoreNativeContainers(hash) {
+      const isOtherCustom = hash.includes('recently-added') || hash.includes('analytics');
+      const containers = [
+        document.querySelector('.fs-main-content-module-main-content-body'),
+        document.querySelector('.fs-main-content-module-main-content-body-scroll'),
+        document.querySelector('.fs-mobile-layout-module-main-content'),
+        document.querySelector('main')
+      ].filter(Boolean);
+
+      containers.forEach(container => {
+        Array.from(container.children).forEach(ch => {
+          if (ch.id === 'fs-tags-page-mount' || ch.id === 'feishin-recently-added-view' || ch.id === 'feishin-analytics-dashboard') {
+            return;
+          }
+          const holdsOtherCustom = isOtherCustom && ch.querySelector && ch.querySelector('#feishin-recently-added-view, #feishin-analytics-dashboard');
+          if ((!isOtherCustom || holdsOtherCustom) && ch.style.display === 'none') {
+            ch.style.display = '';
+          }
+        });
+      });
+    }
+
     function checkRoute() {
       const hash = window.location.hash || '';
       const isTagsRoute = hash.startsWith('#/library/genres') || hash.startsWith('#/library/tags');
       const mainBody = document.querySelector('.fs-main-content-module-main-content-body') || document.querySelector('main');
 
       if (isTagsRoute) {
+        if (restoreTimer) {
+          clearTimeout(restoreTimer);
+          restoreTimer = null;
+        }
         const tagParam = getTagParamFromHash();
         const tagChanged = engine.openedBoxTagId !== tagParam;
         if (tagChanged) {
@@ -1949,23 +2057,22 @@
       } else {
         engine.openedBoxTagId = null;
         const mountedEl = document.getElementById('fs-tags-page-mount');
-        if (mountedEl) mountedEl.remove();
-        if (mainBody) {
-          const isOtherCustom = hash.includes('recently-added') || hash.includes('analytics');
-          if (!isOtherCustom) {
-            Array.from(mainBody.children).forEach(ch => {
-              if (ch.id !== 'fs-tags-page-mount' && ch.id !== 'feishin-recently-added-view' && ch.id !== 'feishin-analytics-dashboard' && ch.style.display === 'none') {
-                ch.style.display = '';
-              }
-            });
+        if (mountedEl) mountedEl.style.display = 'none';
+        restoreNativeContainers(hash);
+        if (restoreTimer) clearTimeout(restoreTimer);
+        restoreTimer = setTimeout(() => {
+          restoreTimer = null;
+          const latestHash = window.location.hash || '';
+          if (!latestHash.startsWith('#/library/genres') && !latestHash.startsWith('#/library/tags')) {
+            restoreNativeContainers(latestHash);
           }
-        }
+        }, 60);
       }
     }
 
     window.addEventListener('hashchange', checkRoute);
     window.addEventListener('popstate', checkRoute);
-    setInterval(checkRoute, 1200);
+    window.addEventListener('feishin:routechange', checkRoute);
     checkRoute();
   }
 
@@ -2011,7 +2118,7 @@
   // HELPERS: ESCAPE, IMAGE PROCESSOR & MODAL ENGINE
   // ==========================================================================
   function escapeHtml(str) {
-    if (!str) return '';
+    if (str === null || str === undefined) return '';
     return String(str)
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
@@ -2026,8 +2133,16 @@
 
   function safeCssUrl(url) {
     if (!url) return '';
-    const clean = String(url).replace(/'/g, "\\'");
-    return `url('${clean}')`;
+    const raw = String(url).trim();
+    if (/^(javascript|vbscript|data:text\/html):/i.test(raw)) return '';
+    const clean = raw.replace(/['"()\\\r\n]/g, (ch) => {
+      if (ch === "'") return '%27';
+      if (ch === '"') return '%22';
+      if (ch === '(') return '%28';
+      if (ch === ')') return '%29';
+      return '';
+    });
+    return `url('${escapeHtml(clean)}')`;
   }
 
   function closeTagModals() {
@@ -2228,8 +2343,8 @@
                     <input type="text" id="fs-modal-input-url" class="fs-modal-text-input" placeholder="Cole uma URL (https://...)" value="${isDataUrl(currentImage) ? '' : escapeHtml(currentImage)}" />
                     <div class="fs-presets-chips-compact">
                       ${PRESET_HEROES.map(p => `
-                        <button type="button" class="fs-preset-chip-compact" data-url="${p.url}">
-                          <span>${p.icon}</span> <span>${p.name}</span>
+                        <button type="button" class="fs-preset-chip-compact" data-url="${escapeHtml(p.url)}">
+                          <span>${escapeHtml(p.icon)}</span> <span>${escapeHtml(p.name)}</span>
                         </button>
                       `).join('')}
                     </div>
@@ -2288,7 +2403,7 @@
     // Helper to update active image
     function updateActiveImage(imgSrc, sourceLabel = null) {
       currentImage = imgSrc;
-      previewBox.style.backgroundImage = `url('${imgSrc}')`;
+      previewBox.style.backgroundImage = safeCssUrl(imgSrc);
       if (sourceLabel) {
         dropzoneLabel.innerHTML = `<strong>${escapeHtml(sourceLabel)}</strong> pronta!`;
         dropzoneSublabel.innerHTML = `<span class="fs-dropzone-loaded-badge">✓ Imagem carregada</span> Clique para trocar`;
@@ -2526,11 +2641,11 @@
           ${allTags.map(tag => {
             const count = engine.getSongsForTag(tag.id).length;
             return `
-              <div class="fs-tag-manager-pill" data-pill-id="${tag.id}" title="Clique para abrir playlist ou editar">
+              <div class="fs-tag-manager-pill" data-pill-id="${escapeHtml(tag.id)}" title="Clique para abrir playlist ou editar">
                 <img src="${escapeHtml(tag.heroImage)}" class="fs-tag-mini-thumb" alt="" />
                 <span class="fs-tag-manager-name">${escapeHtml(tag.name)}</span>
                 <span class="fs-tag-manager-count">${count}</span>
-                <button type="button" class="fs-tag-mini-btn fs-tag-btn-edit" data-id="${tag.id}" title="Editar Tag">✏️</button>
+                <button type="button" class="fs-tag-mini-btn fs-tag-btn-edit" data-id="${escapeHtml(tag.id)}" title="Editar Tag">✏️</button>
               </div>
             `;
           }).join('')}
@@ -2543,17 +2658,17 @@
         ${allTags.map(tag => {
           const songs = engine.getSongsForTag(tag.id);
           return `
-            <div class="fs-hero-box" data-id="${tag.id}" style="background-image: ${safeCssUrl(tag.heroImage)};">
+            <div class="fs-hero-box" data-id="${escapeHtml(tag.id)}" style="background-image: ${safeCssUrl(tag.heroImage)};">
               <div class="fs-hero-box-overlay"></div>
               
               <div class="fs-hero-box-top">
                 <span class="fs-hero-box-tag-pill">🏷️ Tag</span>
                 <div class="fs-hero-box-top-actions">
                   <span class="fs-hero-box-count-pill">${songs.length} faixas</span>
-                  <button type="button" class="fs-hero-card-action-btn fs-card-edit-btn" data-edit-id="${tag.id}" title="Editar Nome / Capa da Tag">
+                  <button type="button" class="fs-hero-card-action-btn fs-card-edit-btn" data-edit-id="${escapeHtml(tag.id)}" title="Editar Nome / Capa da Tag">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
                   </button>
-                  <button type="button" class="fs-hero-card-action-btn fs-card-delete-btn" data-delete-id="${tag.id}" title="Excluir Tag">
+                  <button type="button" class="fs-hero-card-action-btn fs-card-delete-btn" data-delete-id="${escapeHtml(tag.id)}" title="Excluir Tag">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                   </button>
                 </div>
@@ -2563,10 +2678,10 @@
                 <h3 class="fs-hero-box-title">${escapeHtml(tag.name)}</h3>
                 
                 <div class="fs-hero-box-actions">
-                  <button type="button" class="fs-hero-btn-play" data-play-id="${tag.id}" title="Tocar Todas as Faixas">
+                  <button type="button" class="fs-hero-btn-play" data-play-id="${escapeHtml(tag.id)}" title="Tocar Todas as Faixas">
                     <span>▶ Tocar Tag</span>
                   </button>
-                  <button type="button" class="fs-hero-btn-shuffle" data-shuffle-id="${tag.id}" title="Tocar em Modo Aleatório">
+                  <button type="button" class="fs-hero-btn-shuffle" data-shuffle-id="${escapeHtml(tag.id)}" title="Tocar em Modo Aleatório">
                     <span>🔀</span>
                   </button>
                 </div>
@@ -2654,7 +2769,7 @@
 
           <div class="fs-tag-hero-banner-content">
             <span class="fs-tag-badge-pill">PLAYLIST DA TAG</span>
-            <h1 class="fs-tag-banner-title">${tag.name}</h1>
+            <h1 class="fs-tag-banner-title">${escapeHtml(tag.name)}</h1>
             <div class="fs-tag-banner-meta">
               <span>✨ ${songs.length} músicas atribuídas</span>
               <span>•</span>
@@ -2736,7 +2851,7 @@
             const isActive = t.id === activeTag.id;
             const count = engine.getSongsForTag(t.id).length;
             return `
-              <button type="button" class="fs-tag-pill-btn ${isActive ? 'active' : ''}" data-tag-id="${t.id}">
+              <button type="button" class="fs-tag-pill-btn ${isActive ? 'active' : ''}" data-tag-id="${escapeHtml(t.id)}">
                 <img src="${escapeHtml(t.heroImage)}" class="fs-tag-pill-thumb" alt="" />
                 <span class="fs-tag-pill-name">${escapeHtml(t.name)}</span>
                 <span class="fs-tag-pill-count">${count}</span>
@@ -2765,7 +2880,7 @@
           </div>
 
           <div style="display: flex; align-items: center; gap: 10px;">
-            <input type="text" id="fs-tabs-search-input" class="fs-tag-search-input" placeholder="Filtrar músicas nesta tag..." value="${engine.searchQuery || ''}" />
+            <input type="text" id="fs-tabs-search-input" class="fs-tag-search-input" placeholder="Filtrar músicas nesta tag..." value="${escapeHtml(engine.searchQuery || '')}" />
             
             <button type="button" id="fs-tabs-btn-play" class="fs-tag-btn-primary" ${songs.length === 0 ? 'disabled' : ''}>
               <span>▶ Tocar</span>
@@ -2871,11 +2986,13 @@
         <tbody>
           ${songs.map((song, idx) => {
             const dur = formatDuration(song.duration);
+            const safeSongId = escapeHtml(song.id);
+            const safeTagId = escapeHtml(tagId);
             return `
-              <tr class="fs-tag-track-row" data-song-id="${song.id}">
+              <tr class="fs-tag-track-row" data-song-id="${safeSongId}">
                 <td style="text-align: center; color: rgba(255,255,255,0.4);" class="fs-col-idx">
                   <span class="fs-idx-num">${idx + 1}</span>
-                  <button type="button" class="fs-row-play-btn" data-play-song="${song.id}" title="Tocar">▶</button>
+                  <button type="button" class="fs-row-play-btn" data-play-song="${safeSongId}" title="Tocar">▶</button>
                 </td>
                 <td>
                   <div class="fs-track-thumb-container">
@@ -2883,13 +3000,13 @@
                   </div>
                 </td>
                 <td class="fs-track-col-title">
-                  <div style="font-weight: 600; color: #fff;">${song.name || 'Faixa sem título'}</div>
+                  <div style="font-weight: 600; color: #fff;">${escapeHtml(song.name || song.title || 'Faixa sem título')}</div>
                 </td>
-                <td style="color: rgba(255,255,255,0.7);">${song.artistName || '—'}</td>
-                <td style="color: rgba(255,255,255,0.5);">${song.album || '—'}</td>
-                <td style="text-align: right; color: rgba(255,255,255,0.4); font-variant-numeric: tabular-nums;">${dur}</td>
+                <td style="color: rgba(255,255,255,0.7);">${escapeHtml(song.artistName || song.artist || '—')}</td>
+                <td style="color: rgba(255,255,255,0.5);">${escapeHtml(song.album || '—')}</td>
+                <td style="text-align: right; color: rgba(255,255,255,0.4); font-variant-numeric: tabular-nums;">${escapeHtml(dur)}</td>
                 <td style="text-align: center;">
-                  <button type="button" class="fs-btn-remove-from-tag" data-untag="${song.id}" data-tag="${tagId}" title="Remover desta tag">✕</button>
+                  <button type="button" class="fs-btn-remove-from-tag" data-untag="${safeSongId}" data-tag="${safeTagId}" title="Remover desta tag">✕</button>
                 </td>
               </tr>
             `;

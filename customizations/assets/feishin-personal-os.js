@@ -9,6 +9,11 @@ import './feishin-recently-added.js';
 import './feishin-alphabet-scrubber.js';
 import './feishin-delete-engine.js';
 import './feishin-track-editor.js';
+import { a7 as feishinContextMenuModal } from './index-C3w9ueFE.js';
+
+if (typeof window !== 'undefined' && feishinContextMenuModal) {
+  window.__FEISHIN_CONTEXT_MODAL__ = feishinContextMenuModal;
+}
 
 // ==========================================================================
 // RESILIENCE & CRASH IMMUNITY SAFEGUARDS
@@ -2108,10 +2113,10 @@ if (typeof window !== 'undefined') {
             Deseja fechar a música atual e matar toda a fila de reprodução ativa?
           </p>
           <div class="feishin-glass-dialog-song-card">
-            ${coverSrc ? `<img src="${coverSrc}" class="feishin-glass-song-cover" alt="Capa" />` : `<div class="song-icon">🎵</div>`}
+            ${coverSrc ? `<img src="${String(coverSrc).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}" class="feishin-glass-song-cover" alt="Capa" />` : `<div class="song-icon">🎵</div>`}
             <div class="song-details">
-              <span class="song-name">${songTitle}</span>
-              ${artistName ? `<span class="song-sub">${artistName}</span>` : ''}
+              <span class="song-name">${String(songTitle || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</span>
+              ${artistName ? `<span class="song-sub">${String(artistName).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</span>` : ''}
             </div>
           </div>
           <div class="feishin-glass-dialog-actions">
@@ -3779,18 +3784,23 @@ window.feishinRefreshLibrary = function(reason = 'sync') {
     }
 
     let serverUrl = '';
+    let ndToken = '';
     try {
       const auth = JSON.parse(localStorage.getItem('store_authentication') || '{}');
       serverUrl = auth?.state?.currentServer?.url || '';
+      ndToken = auth?.state?.currentServer?.ndCredential || auth?.state?.currentServer?.token || '';
     } catch (e) {}
 
-    if (!serverUrl) {
-      timer = setTimeout(connect, 3000);
+    if (!serverUrl || (!ndToken && !window.__FEISHIN_ENGINE_TOKEN__)) {
+      timer = setTimeout(connect, 2500);
       return;
     }
 
     const cleanUrl = serverUrl.replace(/\/$/, '');
-    const eventsUrl = `${cleanUrl}/api/engine/events`;
+    let eventsUrl = `${cleanUrl}/api/engine/events`;
+    if (!window.__FEISHIN_ENGINE_TOKEN__ && ndToken) {
+      eventsUrl += `?nd_token=${encodeURIComponent(ndToken)}`;
+    }
 
     try {
       sse = new EventSource(eventsUrl);
@@ -3807,6 +3817,15 @@ window.feishinRefreshLibrary = function(reason = 'sync') {
       sse.addEventListener('library_updated', onSyncEvent);
       sse.addEventListener('track_updated', onSyncEvent);
       sse.addEventListener('track_deleted', onSyncEvent);
+      sse.addEventListener('chronology_updated', onSyncEvent);
+      sse.addEventListener('tags_updated', (e) => {
+        try {
+          const payload = e.data ? JSON.parse(e.data) : null;
+          if (window.TagsEngine?.syncFromServer) {
+            window.TagsEngine.syncFromServer(payload?.clientId);
+          }
+        } catch (err) {}
+      });
 
       sse.onerror = () => {
         if (sse) {

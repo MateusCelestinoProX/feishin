@@ -12,6 +12,16 @@
 (function () {
     console.log('[FeishinTrackEditor] Inicializando Track Editor Liquid Glass...');
 
+    function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
     class FeishinTrackEditor {
         constructor() {
             this.currentSong = null;
@@ -28,18 +38,37 @@
 
         getServerUrl() {
             const auth = window.__FEISHIN_AUTH_STORE__?.getState?.() || {};
-            const srv = auth.currentServer || Object.values(auth.serverList || {})[0];
-            return srv?.url ? srv.url.replace(/\/$/, '') : window.location.origin;
+            const srv = auth.currentServer || Object.values(auth.serverList || {})[0] || window.__FEISHIN_LIVE_SERVER__;
+            const fallbackUrl = window.__FEISHIN_LIVE_SERVER__?.url || (window.location.origin + '/nd');
+            return (srv?.url || fallbackUrl).replace(/\/$/, '');
         }
 
         getAuthParams() {
             const auth = window.__FEISHIN_AUTH_STORE__?.getState?.() || {};
-            const srv = auth.currentServer || Object.values(auth.serverList || {})[0];
-            const cred = srv?.credential || srv?.ndCredential || '';
+            const srv = auth.currentServer || Object.values(auth.serverList || {})[0] || window.__FEISHIN_LIVE_SERVER__;
+            const cred = srv?.credential || '';
+            if (cred && cred.includes('u=')) {
+                return `${cred}&v=1.16.1&c=feishin-engine`;
+            }
             const user = srv?.username || 'MateusCelestinoPRO';
-            const salt = '1db6bd';
-            const token = 'd8a85b5607aa399b374a131f3b77c1dc';
-            return `u=${encodeURIComponent(user)}&s=${salt}&t=${token}&v=1.16.1&c=feishin-engine`;
+            return `u=${encodeURIComponent(user)}&v=1.16.1&c=feishin-engine`;
+        }
+
+        getEngineHeaders(extra = {}) {
+            const auth = window.__FEISHIN_AUTH_STORE__?.getState?.() || {};
+            const srv = auth.currentServer || Object.values(auth.serverList || {})[0] || window.__FEISHIN_LIVE_SERVER__;
+            let nd = srv?.ndCredential || srv?.token || '';
+            if (!nd) {
+                try {
+                    const raw = JSON.parse(localStorage.getItem('store_authentication') || '{}');
+                    nd = raw?.state?.currentServer?.ndCredential || raw?.state?.currentServer?.token || '';
+                } catch (e) {}
+            }
+            return {
+                ...extra,
+                ...(nd ? { 'X-ND-Token': nd } : {}),
+                ...(window.__FEISHIN_ENGINE_TOKEN__ ? { 'X-Engine-Token': window.__FEISHIN_ENGINE_TOKEN__ } : {})
+            };
         }
 
         initDOM() {
@@ -302,7 +331,7 @@
                 const chip = document.createElement('div');
                 chip.className = 'feishin-te-tag-chip';
                 chip.innerHTML = `
-                    <span>${tag}</span>
+                    <span>${escapeHtml(tag)}</span>
                     <span class="feishin-te-tag-remove" title="Remover tag">×</span>
                 `;
                 chip.querySelector('.feishin-te-tag-remove').onclick = () => {
@@ -394,7 +423,7 @@
             try {
                 const srv = this.getServerUrl();
                 const res = await fetch(`${srv}/api/engine/track-details?songId=${encodeURIComponent(songId)}`, {
-                    headers: { 'Accept': 'application/json' }
+                    headers: this.getEngineHeaders({ 'Accept': 'application/json' })
                 });
                 if (!res.ok) return;
                 const json = await res.json();
@@ -415,6 +444,11 @@
                     if (t.year && yearInput && String(t.year) !== '0') yearInput.value = String(t.year);
                     if (t.trackNumber && trackNumInput && String(t.trackNumber) !== '0') trackNumInput.value = String(t.trackNumber);
                     if (t.comment && commentInput) commentInput.value = t.comment;
+
+                    const subtitleEl = document.getElementById('feishin-te-song-subtitle');
+                    if (subtitleEl && (t.title || t.artist)) {
+                        subtitleEl.textContent = `${t.title || titleInput?.value || 'Faixa'} — ${t.artist || artistInput?.value || ''}`;
+                    }
                 }
             } catch (e) {
                 console.warn('[FeishinTrackEditor] Nota ao buscar detalhes remotos:', e);
@@ -469,10 +503,10 @@
 
                 const res = await fetch(endpoint, {
                     method: 'POST',
-                    headers: {
+                    headers: this.getEngineHeaders({
                         'Content-Type': 'application/json',
                         'Accept': 'application/json'
-                    },
+                    }),
                     body: JSON.stringify(payload)
                 });
 
@@ -643,8 +677,8 @@
             toast.innerHTML = `
                 <div style="display:flex;align-items:center;justify-content:center;flex-shrink:0;">${iconSvg}</div>
                 <div style="display:flex;flex-direction:column;gap:2px;">
-                    <div style="font-weight:700;font-size:13.5px;letter-spacing:-0.2px;">${title}</div>
-                    <div style="font-size:12px;color:rgba(255,255,255,0.75);">${message}</div>
+                    <div style="font-weight:700;font-size:13.5px;letter-spacing:-0.2px;">${escapeHtml(title)}</div>
+                    <div style="font-size:12px;color:rgba(255,255,255,0.75);">${escapeHtml(message)}</div>
                 </div>
             `;
 
@@ -728,8 +762,8 @@
 
                         // Inserir antes de "Deletar Música" ou no topo das ações de detalhe
                         const deleteItem = menu.querySelector('.feishin-delete-menu-item, [data-action="delete-song"]');
-                        if (deleteItem) {
-                            menu.insertBefore(editItem, deleteItem);
+                        if (deleteItem && deleteItem.parentElement) {
+                            deleteItem.parentElement.insertBefore(editItem, deleteItem);
                         } else {
                             const scrollArea = menu.querySelector('.fs-scroll-area-module-scroll-area');
                             if (scrollArea) scrollArea.appendChild(editItem);
@@ -763,7 +797,7 @@
                 const foundInQueue = queue.find(q => (q.title || q.name || '').toLowerCase().trim() === title.toLowerCase().trim());
 
                 songToTarget = {
-                    id: foundInQueue ? foundInQueue.id : (this.lastTargetRow.getAttribute('data-song-id') || ''),
+                    id: foundInQueue ? foundInQueue.id : (this.lastTargetRow.getAttribute('data-song-id') || this.lastTargetRow.getAttribute('data-id') || ''),
                     title: title,
                     artist: artist,
                     album: album

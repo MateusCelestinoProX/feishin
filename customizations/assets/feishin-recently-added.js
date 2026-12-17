@@ -7,7 +7,7 @@
 (function() {
   console.log('[Recently Added Engine] Inicializando Adicionadas Recentemente (Samsung Music MediaStore Chronology)...');
 
-  const STORAGE_CACHE_KEY = 'feishin_recently_added_cache_v8_samsung_authentic';
+  const STORAGE_CACHE_KEY = 'feishin_recently_added_cache_v9_live_sync';
 
   let cachedSongs = [];
   let totalRecordCount = 0;
@@ -15,14 +15,11 @@
   let searchQuery = '';
   let isMounting = false;
   let mountDebounceTimer = null;
-  let lastCheckedHash = '';
+  let lastRenderSignature = '';
 
-  // 1. Credentials & Auth Helper (Zero-Scan Cached)
+  // 1. Credentials & Auth Helper
   let cachedAuthInfo = null;
   function getAuthInfo() {
-    if (cachedAuthInfo && cachedAuthInfo.url && cachedAuthInfo.cred) {
-      return cachedAuthInfo;
-    }
     let url = null;
     let cred = null;
     let serverId = null;
@@ -39,36 +36,50 @@
       token = s?.ndCredential || s?.token;
     } catch (e) {}
 
-    if (!cred || !serverId || !url) {
-      const root = document.querySelector('#root');
-      if (root) {
-        function scan(f, d = 0) {
-          if (!f || d > 60 || cred) return;
-          if (f.memoizedState) {
-            let st = f.memoizedState;
-            while (st) {
-              if (st.memoizedState?.credential) {
-                cred = st.memoizedState.credential;
-                break;
-              }
-              st = st.next;
-            }
-          }
-          if (f.child) scan(f.child, d + 1);
-          if (f.sibling) scan(f.sibling, d + 1);
-        }
-        const fiberKey = Object.keys(root).find(k => k.startsWith('__reactContainer'));
-        if (fiberKey) scan(root[fiberKey]);
-      }
+    if (!cred || !serverId || !url || !token) {
+      try {
+        const authState = window.__FEISHIN_AUTH_STORE__?.getState?.();
+        const s = authState?.currentServer || Object.values(authState?.serverList || {})[0];
+        if (!url && s?.url) url = s.url;
+        if (!cred && s?.credential) cred = s.credential;
+        if (!serverId && s?.id) serverId = s.id;
+        if (!token && (s?.ndCredential || s?.token)) token = s.ndCredential || s.token;
+        if (s?.type) serverType = s.type;
+      } catch (e) {}
     }
 
-    // Fallback para servidor ativo Navidrome VPS se não encontrado
+    const live = window.__FEISHIN_LIVE_SERVER__;
+    if (!url && live?.url) url = live.url;
+    if (!cred && live?.credential) cred = live.credential;
+    if (!serverId && live?.id) serverId = live.id;
+    if (!token && live?.ndCredential) token = live.ndCredential;
+    if (live?.type) serverType = live.type;
+
     if (!url) url = 'https://instance-20260907-0637.tail798a9b.ts.net:4533';
-    if (!cred) cred = 'u=MateusCelestinoPRO&s=1db6bd&t=d8a85b5607aa399b374a131f3b77c1dc';
     if (!serverId) serverId = 'FsiBb_mTdwLVTb1o_94bm';
 
     cachedAuthInfo = { url, cred, serverId, serverType, token };
     return cachedAuthInfo;
+  }
+
+  function getEngineHeaders(extra = {}) {
+    const { token } = getAuthInfo();
+    const headers = { ...extra };
+    if (token) headers['X-ND-Token'] = token;
+    if (window.__FEISHIN_ENGINE_TOKEN__) headers['X-Engine-Token'] = window.__FEISHIN_ENGINE_TOKEN__;
+    return headers;
+  }
+
+  function getEventsUrl(cleanUrl) {
+    const { token } = getAuthInfo();
+    const base = `${cleanUrl}/api/engine/events`;
+    if (window.__FEISHIN_ENGINE_TOKEN__) {
+      return base;
+    }
+    if (token) {
+      return `${base}?nd_token=${encodeURIComponent(token)}`;
+    }
+    return base;
   }
 
   function getCoverUrl(imageId) {
@@ -81,8 +92,10 @@
     return '';
   }
 
-  // Baseline de corte: 31 de Outubro de 2026 às 22:00:00 (após as 11 novas faixas do SnapTube)
-  const SAMSUNG_BASELINE_CUTOFF_MS = 1793494800000;
+  // Baseline dinâmica do Samsung Music / MediaStore
+  function getBaselineCutoffMs() {
+    return window.__LIVE_VPS_CUTOFF_MS__ || window.__SAMSUNG_MUSIC_CHRONOLOGY_CUTOFF_MS__ || 1797465286000;
+  }
 
   function cleanKey(str) {
     if (!str) return '';
@@ -97,22 +110,49 @@
       .trim().replace(/\s+/g, ' ');
   }
 
+  function extractBaseFilename(pathStr) {
+    if (!pathStr) return '';
+    const parts = String(pathStr).split(/[\\/]/);
+    return (parts[parts.length - 1] || '').normalize('NFC').toLowerCase();
+  }
+
   function getChronoEntry(s) {
     if (!s) return null;
+
+    // 1. Live VPS Chronology (sincronizada em tempo real entre dispositivos)
+    const liveById = window.__LIVE_VPS_CHRONOLOGY__;
+    const liveByFn = window.__LIVE_VPS_BY_FILENAME__;
+    const liveByTitle = window.__LIVE_VPS_BY_TITLE__;
+
+    if (liveById?.[s.id]) return liveById[s.id];
+
+    const fn = extractBaseFilename(s.path || s.filename || '');
+    if (fn && liveByFn?.[fn]) return liveByFn[fn];
+
+    // 2. Snapshot estático atualizado embutido
     if (window.__SAMSUNG_MUSIC_CHRONOLOGY__?.[s.id]) {
       return window.__SAMSUNG_MUSIC_CHRONOLOGY__[s.id];
     }
-    const byTitle = window.__SAMSUNG_MUSIC_BY_TITLE__;
-    if (!byTitle) return null;
+    if (fn && window.__SAMSUNG_MUSIC_BY_FILENAME__?.[fn]) {
+      return window.__SAMSUNG_MUSIC_BY_FILENAME__[fn];
+    }
 
     const kTitle = cleanKey(s.title || s.name);
-    if (kTitle && byTitle[kTitle]) return byTitle[kTitle];
-
     const kFull1 = cleanKey((s.artist || s.artistName || '') + ' ' + (s.title || s.name || ''));
-    if (kFull1 && byTitle[kFull1]) return byTitle[kFull1];
-
     const kFull2 = cleanKey((s.title || s.name || '') + ' ' + (s.artist || s.artistName || ''));
-    if (kFull2 && byTitle[kFull2]) return byTitle[kFull2];
+
+    if (liveByTitle) {
+      if (kTitle && liveByTitle[kTitle]) return liveByTitle[kTitle];
+      if (kFull1 && liveByTitle[kFull1]) return liveByTitle[kFull1];
+      if (kFull2 && liveByTitle[kFull2]) return liveByTitle[kFull2];
+    }
+
+    const byTitle = window.__SAMSUNG_MUSIC_BY_TITLE__;
+    if (byTitle) {
+      if (kTitle && byTitle[kTitle]) return byTitle[kTitle];
+      if (kFull1 && byTitle[kFull1]) return byTitle[kFull1];
+      if (kFull2 && byTitle[kFull2]) return byTitle[kFull2];
+    }
 
     return null;
   }
@@ -135,31 +175,29 @@
     if (chrono && typeof chrono.rank === 'number' && chrono.rank < 999999) {
       rank = chrono.rank;
       if (chrono.isoDate) creationTime = chrono.isoDate;
-      if (chrono.formatted) formattedDate = chrono.formatted;
-      else if (chrono.date_modified) {
-        const cd = new Date(chrono.date_modified * 1000);
-        const day = String(cd.getDate()).padStart(2, '0');
-        const mo = String(cd.getMonth() + 1).padStart(2, '0');
-        const yr = cd.getFullYear();
-        const hr = String(cd.getHours()).padStart(2, '0');
-        const min = String(cd.getMinutes()).padStart(2, '0');
-        formattedDate = `${day}/${mo}/${yr} às ${hr}:${min}`;
-      }
+      else if (chrono.date_modified) creationTime = new Date(chrono.date_modified * 1000).toISOString();
+      formattedDate = null; // Dinâmico via formatCreationDate (Hoje / Ontem / Data)
       isSamsungOrder = true;
       isNewArrival = false;
       sortTimestamp = (chrono.date_modified ? chrono.date_modified * 1000 : validTime) || 0;
-    } else if (validTime >= SAMSUNG_BASELINE_CUTOFF_MS) {
-      // Faixa adicionada após o baseline cronológico do Samsung Music (Nova Adição no Topo)
+    } else if (chrono && typeof chrono.rank === 'number' && chrono.rank >= 999999) {
+      isSamsungOrder = false;
+      isNewArrival = false;
+      rank = 999999;
+      formattedDate = null;
+      sortTimestamp = validTime;
+    } else if (validTime >= getBaselineCutoffMs() || !chrono) {
+      // Faixa recém-chegada ainda não indexada no snapshot estático (Nova Adição no Topo)
       isSamsungOrder = false;
       isNewArrival = true;
       rank = -1;
-      formattedDate = formatCreationDate(creationTime, null);
-      sortTimestamp = validTime;
+      formattedDate = null;
+      sortTimestamp = validTime || Date.now();
     } else {
       isSamsungOrder = false;
       isNewArrival = false;
       rank = 999999;
-      formattedDate = formatCreationDate(creationTime, null);
+      formattedDate = null;
       sortTimestamp = validTime;
     }
 
@@ -175,6 +213,7 @@
       artistName: cleanArtist,
       album: cleanAlbum,
       albumId: s.albumId || s.parent || s.id,
+      path: s.path || '',
       duration: durMs,
       imageId: coverId,
       thumbHash: s.thumbHash || null,
@@ -215,19 +254,25 @@
     });
   }
 
-  // 2. High-Performance Full Library Ingestion Sorted by Samsung Music MediaStore Order
+  function computeSongsSignature(songs) {
+    if (!Array.isArray(songs) || songs.length === 0) return '0';
+    return songs.length + ':' + songs.slice(0, 50).map(s => `${s.id}@${s.rank}@${s.title}@${s.artistName}`).join('|');
+  }
+
+  // 2. High-Performance Full Library Ingestion Sorted by Live VPS + Samsung Music MediaStore Order
   async function loadInitialSongs(force = false) {
-    if (isFetching) return;
+    if (isFetching && !force) return;
     isFetching = true;
 
-    // Purge legacy caches to eliminate corrupted state
+    // Purge legacy caches to eliminate stale/inverted state
     const LEGACY_CACHE_KEYS = [
       'feishin_recently_added_cache_v1',
       'feishin_recently_added_cache_v2',
       'feishin_recently_added_cache_v3',
       'feishin_recently_added_cache_v5_samsung',
       'feishin_recently_added_cache_v6_mobile_samsung',
-      'feishin_recently_added_cache_v7_mobile_samsung'
+      'feishin_recently_added_cache_v7_mobile_samsung',
+      'feishin_recently_added_cache_v8_samsung_authentic'
     ];
     LEGACY_CACHE_KEYS.forEach(k => {
       try { localStorage.removeItem(k); } catch (e) {}
@@ -245,28 +290,44 @@
             cachedSongs = parsed.map(s => normalizeSong(s, serverId, serverType));
             sortChronologically(cachedSongs);
             totalRecordCount = cachedSongs.length;
+            lastRenderSignature = computeSongsSignature(cachedSongs);
             renderViewContent();
-            // Stale-While-Revalidate: exibe instantâneo e continua para buscar novidades do servidor
           }
         }
       } catch (e) {}
     }
 
-    // 2. Ingestão e enriquecimento de metadados completos via Subsonic API
+    // 2. Ingestão paralela: Cronologia ao vivo da VPS + Catálogo completo Subsonic
     try {
       if (url && cred) {
-        const r = await fetch(`${url}/rest/search3.view?query=&songCount=5000&songOffset=0&${cred}&v=1.13.0&c=Feishin&f=json`, {
-          signal: AbortSignal.timeout(8000)
-        });
-        const data = await r.json();
+        const cleanUrl = url.replace(/\/$/, '');
+        const [chronoRes, searchRes] = await Promise.allSettled([
+          fetch(`${cleanUrl}/api/engine/chronology`, {
+            headers: getEngineHeaders({ 'Accept': 'application/json' }),
+            signal: AbortSignal.timeout(6000)
+          }).then(r => (r.ok ? r.json() : null)),
+          fetch(`${cleanUrl}/rest/search3.view?query=&songCount=5000&songOffset=0&${cred}&v=1.13.0&c=Feishin&f=json`, {
+            signal: AbortSignal.timeout(8000)
+          }).then(r => r.json())
+        ]);
+
+        if (chronoRes.status === 'fulfilled' && chronoRes.value?.success) {
+          const cData = chronoRes.value;
+          if (cData.chronology) window.__LIVE_VPS_CHRONOLOGY__ = cData.chronology;
+          if (cData.by_filename) window.__LIVE_VPS_BY_FILENAME__ = cData.by_filename;
+          if (cData.by_title) window.__LIVE_VPS_BY_TITLE__ = cData.by_title;
+          if (cData.cutoffMs) window.__LIVE_VPS_CUTOFF_MS__ = cData.cutoffMs;
+        }
+
+        const data = searchRes.status === 'fulfilled' ? searchRes.value : null;
         const rawSongs = data?.['subsonic-response']?.searchResult3?.song || [];
 
         if (Array.isArray(rawSongs) && rawSongs.length > 0) {
           const freshSongs = rawSongs.map(s => normalizeSong(s, serverId, serverType));
           sortChronologically(freshSongs);
 
-          const isCountDifferent = freshSongs.length !== cachedSongs.length;
-          const isTopDifferent = freshSongs[0]?.id !== cachedSongs[0]?.id;
+          const nextSig = computeSongsSignature(freshSongs);
+          const changed = nextSig !== lastRenderSignature || freshSongs.length !== cachedSongs.length;
 
           cachedSongs = freshSongs;
           totalRecordCount = cachedSongs.length;
@@ -275,7 +336,8 @@
             localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify(cachedSongs.slice(0, 2000)));
           } catch (e) {}
 
-          if (isCountDifferent || isTopDifferent || force || !document.getElementById('feishin-recently-added-view')) {
+          if (changed || force || !document.getElementById('feishin-recently-added-view')) {
+            lastRenderSignature = nextSig;
             renderViewContent();
           }
           isFetching = false;
@@ -441,7 +503,7 @@
       <!-- Track Header Preview -->
       <div style="padding: 18px 18px 14px 18px; display: flex; align-items: center; gap: 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.03);">
         <div style="width: 48px; height: 48px; border-radius: 12px; overflow: hidden; flex-shrink: 0; background: rgba(255, 255, 255, 0.06); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);">
-          ${coverUrl ? `<img src="${coverUrl}" style="width: 100%; height: 100%; object-fit: cover;" alt="" />` : `<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:20px;">🎵</div>`}
+          ${coverUrl ? `<img src="${escapeHtml(coverUrl)}" style="width: 100%; height: 100%; object-fit: cover;" alt="" />` : `<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:20px;">🎵</div>`}
         </div>
         <div style="flex: 1; min-width: 0;">
           <div style="font-size: 15px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.2px;">${escapeHtml(title)}</div>
@@ -778,7 +840,7 @@
   }
 
   function escapeHtml(str) {
-    if (!str) return '';
+    if (str === null || str === undefined) return '';
     return String(str)
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
@@ -893,11 +955,11 @@
       <div class="ra-hierarchical-sections-container ${isMobile ? 'ra-is-mobile-container' : ''}">
         ${groups.map(group => {
           return `
-            <div class="ra-hierarchy-section" id="${group.key}">
+            <div class="ra-hierarchy-section" id="${escapeHtml(group.key)}">
               <!-- Glass Hierarchy Section Header -->
               <div class="ra-hierarchy-header">
                 <div class="ra-hierarchy-header-left">
-                  <span class="ra-hierarchy-icon">${group.icon}</span>
+                  <span class="ra-hierarchy-icon">${escapeHtml(group.icon)}</span>
                   <div class="ra-hierarchy-header-texts">
                     <span class="ra-hierarchy-title">${escapeHtml(group.title)}</span>
                     <span class="ra-hierarchy-subtitle">${escapeHtml(group.subtitle)}</span>
@@ -905,7 +967,7 @@
                   <span class="ra-hierarchy-count-pill">${group.songs.length} ${group.songs.length === 1 ? 'faixa' : 'faixas'}</span>
                 </div>
                 <div class="ra-hierarchy-header-right">
-                  <button type="button" class="ra-section-play-btn" data-group-key="${group.key}" title="Tocar todas desta seção">
+                  <button type="button" class="ra-section-play-btn" data-group-key="${escapeHtml(group.key)}" title="Tocar todas desta seção">
                     <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
                       <polygon points="5 3 19 12 5 21 5 3"/>
                     </svg>
@@ -926,7 +988,7 @@
                       const creationStr = formatCreationDate(song.creationTime, song);
 
                       return `
-                        <div class="ra-tracklist-row ra-mobile-track-row fs-item-table-list-column-module-data-row ${isPlaying ? 'is-playing' : ''}" role="row" data-id="${song.id}" data-song-id="${song.id}" data-index="${idx}">
+                        <div class="ra-tracklist-row ra-mobile-track-row fs-item-table-list-column-module-data-row ${isPlaying ? 'is-playing' : ''}" role="row" data-id="${escapeHtml(song.id)}" data-song-id="${escapeHtml(song.id)}" data-index="${idx}">
                           <div class="ra-col-idx ra-mobile-col-idx">
                             ${isPlaying ? `
                               <div class="ra-mini-equalizer">
@@ -934,13 +996,13 @@
                               </div>
                             ` : `
                               <span class="ra-idx-num">${idx + 1}</span>
-                              <button type="button" class="ra-row-play-btn" data-play-id="${song.id}">▶</button>
+                              <button type="button" class="ra-row-play-btn" data-play-id="${escapeHtml(song.id)}">▶</button>
                             `}
                           </div>
 
                           <div class="ra-track-cover-cell ra-mobile-cover-cell">
                             <div class="ra-track-thumb-box">
-                              ${coverUrl ? `<img class="ra-track-thumb-img" src="${coverUrl}" loading="lazy" alt="" />` : `<span>🎵</span>`}
+                              ${coverUrl ? `<img class="ra-track-thumb-img" src="${escapeHtml(coverUrl)}" loading="lazy" alt="" />` : `<span>🎵</span>`}
                             </div>
                           </div>
 
@@ -958,13 +1020,13 @@
                                   <circle cx="12" cy="12" r="10"/>
                                   <polyline points="12 6 12 12 15 14"/>
                                 </svg>
-                                ${creationStr}
+                                ${escapeHtml(creationStr)}
                               </span>
                             </div>
                           </div>
 
                           <div class="ra-mobile-track-right">
-                            <span class="ra-track-duration">${dur}</span>
+                            <span class="ra-track-duration">${escapeHtml(dur)}</span>
                           </div>
                         </div>
                       `;
@@ -992,7 +1054,7 @@
                         const creationStr = formatCreationDate(song.creationTime, song);
 
                         return `
-                          <tr class="ra-tracklist-row fs-item-table-list-column-module-data-row ${isPlaying ? 'is-playing' : ''}" role="row" data-id="${song.id}" data-song-id="${song.id}" data-index="${idx}">
+                          <tr class="ra-tracklist-row fs-item-table-list-column-module-data-row ${isPlaying ? 'is-playing' : ''}" role="row" data-id="${escapeHtml(song.id)}" data-song-id="${escapeHtml(song.id)}" data-index="${idx}">
                             <td class="ra-col-idx">
                               ${isPlaying ? `
                                 <div class="ra-mini-equalizer">
@@ -1000,12 +1062,12 @@
                                 </div>
                               ` : `
                                 <span class="ra-idx-num">${idx + 1}</span>
-                                <button type="button" class="ra-row-play-btn" data-play-id="${song.id}">▶</button>
+                                <button type="button" class="ra-row-play-btn" data-play-id="${escapeHtml(song.id)}">▶</button>
                               `}
                             </td>
                             <td class="ra-track-cover-cell">
                               <div class="ra-track-thumb-box">
-                                ${coverUrl ? `<img class="ra-track-thumb-img" src="${coverUrl}" loading="lazy" alt="" />` : `<span>🎵</span>`}
+                                ${coverUrl ? `<img class="ra-track-thumb-img" src="${escapeHtml(coverUrl)}" loading="lazy" alt="" />` : `<span>🎵</span>`}
                               </div>
                             </td>
                             <td class="ra-track-title-cell">
@@ -1023,16 +1085,16 @@
                               <span class="ra-track-creation-date">
                                 <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" style="opacity: 0.6; vertical-align: -1px; margin-right: 4px;">
                                   <circle cx="12" cy="12" r="10"/>
-                                  <polyline points="12 6 12 15 14"/>
+                                  <polyline points="12 6 12 12 15 14"/>
                                 </svg>
-                                ${creationStr}
+                                ${escapeHtml(creationStr)}
                               </span>
                             </td>
                             <td style="color: rgba(255,255,255,0.45); font-size: 12.5px;">
-                              ${song.year || '—'}
+                              ${escapeHtml(song.year || '—')}
                             </td>
                             <td class="ra-track-duration">
-                              ${dur}
+                              ${escapeHtml(dur)}
                             </td>
                           </tr>
                         `;
@@ -1342,7 +1404,7 @@
           const originalIdx = Number(row.getAttribute('data-index') || 0) + 1;
           idxCell.innerHTML = `
             <span class="ra-idx-num">${originalIdx}</span>
-            <button type="button" class="ra-row-play-btn" data-play-id="${row.getAttribute('data-id')}">▶</button>
+            <button type="button" class="ra-row-play-btn" data-play-id="${escapeHtml(row.getAttribute('data-id'))}">▶</button>
           `;
         }
       }
@@ -1351,8 +1413,14 @@
 
   // 7. Mount & Navigation Management (Conflict-Free Architecture)
   function getMountContainer() {
-    return document.querySelector('.fs-mobile-layout-module-main-content') ||
-           document.querySelector('.fs-main-content-module-main-content-body-scroll') ||
+    if (document.getElementById('mobile-layout')) {
+      return document.querySelector('.fs-mobile-layout-module-main-content') ||
+             document.querySelector('.fs-main-content-module-main-content-body-scroll') ||
+             document.querySelector('.fs-main-content-module-main-content-body') ||
+             document.querySelector('#main-content') ||
+             document.querySelector('main');
+    }
+    return document.querySelector('.fs-main-content-module-main-content-body-scroll') ||
            document.querySelector('.fs-main-content-module-main-content-body') ||
            document.querySelector('#main-content') ||
            document.querySelector('main');
@@ -1362,12 +1430,33 @@
   function ensureRouteObserver() {
     if (routeObserver) return;
     try {
-      routeObserver = new MutationObserver(() => {
-        if (window.location.hash.includes('recently-added')) {
-          const mainContainer = getMountContainer();
-          const viewContainer = document.getElementById('feishin-recently-added-view');
-          if (mainContainer && (!viewContainer || viewContainer.parentElement !== mainContainer)) {
-            scheduleMount();
+      routeObserver = new MutationObserver((mutations) => {
+        let shouldSchedule = false;
+        for (const m of mutations) {
+          const t = m.target;
+          if (t && (
+            t.id === 'feishin-recently-added-view' ||
+            t.closest?.('#feishin-recently-added-view') ||
+            t.id === 'feishin-analytics-dashboard' ||
+            t.closest?.('#feishin-analytics-dashboard') ||
+            t.id === 'fs-tags-page-mount' ||
+            t.closest?.('#fs-tags-page-mount') ||
+            t.id === 'personal-os-sidebar-recently-added-item' ||
+            t.id === 'personal-os-sidebar-analytics-item'
+          )) {
+            continue;
+          }
+          shouldSchedule = true;
+          break;
+        }
+        if (shouldSchedule) {
+          ensureSidebarRecentlyAddedItem();
+          if (window.location.hash.includes('recently-added')) {
+            const mainContainer = getMountContainer();
+            const viewContainer = document.getElementById('feishin-recently-added-view');
+            if (mainContainer && (!viewContainer || viewContainer.parentElement !== mainContainer || viewContainer.style.display === 'none')) {
+              scheduleMount();
+            }
           }
         }
       });
@@ -1391,20 +1480,20 @@
       item.setAttribute('data-variant', 'subtle');
       item.setAttribute('data-size', 'sm');
       item.setAttribute('draggable', 'false');
-      item.setAttribute('title', 'Músicas Adicionadas Recentemente');
-      item.style.cssText = '--button-height: var(--button-height-sm); --button-padding-x: var(--button-padding-x-sm); --button-fz: 11px; --button-bg: transparent; --button-hover: var(--mantine-color-primary-light-hover); --button-color: var(--mantine-color-primary-light-color); --button-bd: calc(0.0625rem * var(--mantine-scale)) solid transparent; cursor: pointer; user-select: none; -webkit-app-region: no-drag;';
+      item.setAttribute('title', 'Adicionadas Recentemente');
+      item.style.cssText = '--button-height: var(--button-height-sm); --button-padding-x: var(--button-padding-x-sm); --button-fz: var(--mantine-font-size-sm); --button-bg: transparent; --button-hover: var(--mantine-color-primary-light-hover); --button-color: var(--mantine-color-primary-light-color); --button-bd: calc(0.0625rem * var(--mantine-scale)) solid transparent; cursor: pointer; user-select: none; -webkit-app-region: no-drag;';
 
       item.innerHTML = `
         <span class="fs-sidebar-item-module-inner m_80f1301b mantine-Button-inner">
-          <span class="fs-sidebar-item-module-label m_811560b9 mantine-Button-label" style="width: 100%;">
-            <div class="m_4081bf90 mantine-Group-root" style="--group-gap: var(--mantine-spacing-md); --group-align: center; --group-justify: flex-start; --group-wrap: nowrap; width: 100%;">
+          <span class="fs-sidebar-item-module-label m_811560b9 mantine-Button-label">
+            <div class="m_4081bf90 mantine-Group-root" style="--group-gap: var(--mantine-spacing-md); --group-align: center; --group-justify: flex-start; --group-wrap: wrap;">
               <span class="fs-sidebar-icon-module-wrapper">
-                <svg stroke="currentColor" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" height="1.15em" width="1.15em" xmlns="http://www.w3.org/2000/svg">
+                <svg stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg">
                   <circle cx="12" cy="12" r="10"></circle>
                   <polyline points="12 6 12 12 16 14"></polyline>
                 </svg>
               </span>
-              <span style="font-size: 11.5px; font-weight: 600; letter-spacing: -0.2px; white-space: nowrap;">ADICIONADAS RECENTEMENTE</span>
+              <span>RECENTES</span>
             </div>
           </span>
         </span>
@@ -1464,6 +1553,13 @@
           mainContainer.appendChild(viewContainer);
         }
 
+        // Oculta irmãos nativos e outras páginas customizadas para evitar sobreposição
+        Array.from(mainContainer.children).forEach(child => {
+          if (child !== viewContainer) {
+            child.style.display = 'none';
+          }
+        });
+
         viewContainer.style.setProperty('display', 'flex', 'important');
 
         const sidebarItem = document.getElementById('personal-os-sidebar-recently-added-item');
@@ -1474,10 +1570,10 @@
             <div class="ra-empty-state" style="padding: 100px 20px;">
               <div class="ra-empty-icon" style="animation: raDotPulse 1.5s infinite ease-in-out;">⚡</div>
               <h3 class="ra-empty-title">Carregando Músicas Adicionadas Recentemente...</h3>
-              <p class="ra-empty-desc">Conectando ao catálogo local e organizando por cronologia Samsung Music.</p>
+              <p class="ra-empty-desc">Conectando ao catálogo e organizando por cronologia Samsung Music.</p>
             </div>
           `;
-          loadInitialSongs();
+          loadInitialSongs(true);
         } else {
           if (!viewContainer.querySelector('.ra-hierarchical-sections-container')) {
             renderViewContent();
@@ -1490,6 +1586,22 @@
 
         if (viewContainer) {
           viewContainer.style.setProperty('display', 'none', 'important');
+        }
+
+        if (!isOtherCustomPageActive(hash)) {
+          [
+            mainContainer,
+            document.querySelector('.fs-main-content-module-main-content-body-scroll'),
+            document.querySelector('.fs-main-content-module-main-content-body'),
+            document.querySelector('.fs-mobile-layout-module-main-content'),
+            document.querySelector('main')
+          ].filter(Boolean).forEach(el => {
+            Array.from(el.children).forEach(ch => {
+              if (ch.id !== 'feishin-recently-added-view' && ch.id !== 'feishin-analytics-dashboard' && ch.id !== 'fs-tags-page-mount' && ch.style.display === 'none') {
+                ch.style.display = '';
+              }
+            });
+          });
         }
 
         const sidebarItem = document.getElementById('personal-os-sidebar-recently-added-item');
@@ -1508,9 +1620,22 @@
     }, 16);
   }
 
-  // Navigation listeners
+  // Navigation listeners (hashchange, popstate + React Router pushState/replaceState)
   window.addEventListener('hashchange', scheduleMount);
   window.addEventListener('popstate', scheduleMount);
+  window.addEventListener('feishin:routechange', scheduleMount);
+
+  // Guard periódico para assegurar injeção do item na sidebar quando React montar/reconciliar
+  setInterval(() => {
+    ensureSidebarRecentlyAddedItem();
+    const hash = window.location.hash || '';
+    const view = document.getElementById('feishin-recently-added-view');
+    if (hash.includes('recently-added') && (!view || view.style.display === 'none')) {
+      scheduleMount();
+    } else if (!hash.includes('recently-added') && view && view.style.display !== 'none') {
+      scheduleMount();
+    }
+  }, 300);
 
   // Window resize handler to switch smoothly between desktop table and mobile list
   let lastResizeWidth = window.innerWidth;
@@ -1524,7 +1649,10 @@
     }
   });
 
-  // Initial schedule
+  // Initial schedule & DOMReady hook
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', scheduleMount);
+  }
   scheduleMount();
 
   // SSE Realtime auto-update from VPS Music Engine com reconexão resiliente
@@ -1536,18 +1664,26 @@
       sseInstance = null;
     }
     const auth = getAuthInfo();
-    if (!auth || !auth.url) {
+    if (!auth || !auth.url || (!auth.token && !window.__FEISHIN_ENGINE_TOKEN__)) {
       clearTimeout(sseReconnectTimer);
       sseReconnectTimer = setTimeout(connectSSE, 2000);
       return;
     }
     const cleanUrl = auth.url.replace(/\/$/, '');
-    const sseUrl = `${cleanUrl}/api/engine/events`;
+    const sseUrl = getEventsUrl(cleanUrl);
     try {
       sseInstance = new EventSource(sseUrl);
 
       const onTrackChange = (ev) => {
         console.log(`[Recently Added] Evento SSE (${ev.type}) recebido. Revalidando faixas...`);
+        if (ev.type === 'track_deleted' && ev.data) {
+          try {
+            const info = JSON.parse(ev.data);
+            if (info?.id) {
+              window.__FEISHIN_RECENTLY_ADDED__?.removeSong?.(info.id, info.title);
+            }
+          } catch (e) {}
+        }
         loadInitialSongs(true);
         if (typeof window.feishinRefreshLibrary === 'function') {
           window.feishinRefreshLibrary(ev.type);
@@ -1561,6 +1697,12 @@
       sseInstance.addEventListener('library_updated', onTrackChange);
       sseInstance.addEventListener('track_updated', onTrackChange);
       sseInstance.addEventListener('track_deleted', onTrackChange);
+      sseInstance.addEventListener('chronology_updated', onTrackChange);
+      sseInstance.addEventListener('tags_updated', () => {
+        if (window.location.hash.includes('recently-added')) {
+          setTimeout(renderViewContentOnly, 250);
+        }
+      });
 
       sseInstance.onerror = () => {
         if (sseInstance) {
@@ -1580,6 +1722,13 @@
   // Escuta evento customizado de refresh emitido pelo Personal OS ou core Feishin
   window.addEventListener('feishin:refresh-library', () => {
     loadInitialSongs(true);
+  });
+
+  // Revalida ao voltar para o app / aba
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      loadInitialSongs(true);
+    }
   });
 
   // Periodic polling fallback a cada 45 segundos
@@ -1607,16 +1756,23 @@
     getSongs: () => cachedSongs,
     getCachedSongs: () => cachedSongs,
     reload: loadInitialSongs,
-    refreshView: () => renderRecentlyAddedView(true),
+    refreshView: () => renderViewContent(),
     openContextMenu: openTrackContextMenu,
     removeSong: (songId, songTitle) => {
       const initialLen = cachedSongs.length;
       cachedSongs = cachedSongs.filter(s => s.id !== songId && (s.name || s.title) !== songTitle);
       if (cachedSongs.length !== initialLen) {
         if (totalRecordCount > 0) totalRecordCount--;
-        const badge = document.getElementById('ra-header-badge');
-        if (badge) {
-          badge.textContent = `${(totalRecordCount || cachedSongs.length).toLocaleString('pt-BR')} faixas`;
+        try {
+          localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify(cachedSongs.slice(0, 2000)));
+        } catch (e) {}
+        if (window.location.hash.includes('recently-added')) {
+          renderViewContent();
+        } else {
+          const badge = document.getElementById('ra-header-badge');
+          if (badge) {
+            badge.textContent = `${(totalRecordCount || cachedSongs.length).toLocaleString('pt-BR')} faixas`;
+          }
         }
       }
     }
@@ -1625,8 +1781,8 @@
 
   window.addEventListener('feishin:local-mode-change', () => {
     const view = document.getElementById('feishin-recently-added-view');
-    if (view) {
-      renderRecentlyAddedView(true);
+    if (view && window.location.hash.includes('recently-added')) {
+      renderViewContent();
     }
   });
 
