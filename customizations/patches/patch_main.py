@@ -245,6 +245,9 @@ if (!require$$0.ipcMain.eventNames().includes("window-is-fullscreen")) {
   });
   mainWindow.on("hide", () => {
     mainWindow?.webContents.send("window-visibility-state", false);
+    if (global.gc) {
+      try { global.gc(); } catch (e) {}
+    }
   });
   mainWindow.on("show", () => {
     mainWindow?.webContents.send("window-visibility-state", true);
@@ -294,7 +297,25 @@ if (!require$$0.ipcMain.eventNames().includes("window-is-fullscreen")) {
   });
   require$$0.app.on("child-process-gone", (_event, details) => {
     log.error("Child process gone", details);
-  });"""
+  });
+  try {
+    require$$0.powerMonitor?.on("lock-screen", () => {
+      mainWindow?.webContents.send("window-visibility-state", false);
+    });
+    require$$0.powerMonitor?.on("suspend", () => {
+      mainWindow?.webContents.send("window-visibility-state", false);
+    });
+    require$$0.powerMonitor?.on("unlock-screen", () => {
+      if (mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible()) {
+        mainWindow.webContents.send("window-visibility-state", true);
+      }
+    });
+    require$$0.powerMonitor?.on("resume", () => {
+      if (mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible()) {
+        mainWindow.webContents.send("window-visibility-state", true);
+      }
+    });
+  } catch (e) {}"""
 
     target_flags = 'require$$0.app.commandLine.appendSwitch("js-flags", "--expose-gc");'
     replacement_flags = """require$$0.app.commandLine.appendSwitch("js-flags", "--expose-gc --max-semi-space-size=16");
@@ -307,6 +328,9 @@ if (process.platform === "darwin") {
   require$$0.app.commandLine.appendSwitch("disable-sync");
   require$$0.app.commandLine.appendSwitch("disable-breakpad");
   require$$0.app.commandLine.appendSwitch("disable-spell-checking");
+  require$$0.app.commandLine.appendSwitch("disable-print-preview");
+  require$$0.app.commandLine.appendSwitch("disable-speech-api");
+  require$$0.app.commandLine.appendSwitch("renderer-process-limit", "3");
 }"""
 
     if target in content:

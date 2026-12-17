@@ -1070,3 +1070,13 @@ body.feishin-route-recently-added [class*="animated-page"] {
     font-variant-numeric: tabular-nums !important;
   }
 }
+
+/* Virtualizacao nativa CSS para ~1.800 linhas sem gargalo de layout/paint */
+.ra-tracklist-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 56px;
+}
+
+.ra-hierarchy-section {
+  contain: layout style;
+}

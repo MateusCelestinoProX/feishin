@@ -218,8 +218,8 @@ div, span, p, a, h1, h2, h3, h4, h5, h6 {
     overflow: hidden !important;
     background: rgba(18, 18, 24, 0.62) !important;
     border: 1px solid rgba(255, 255, 255, 0.08) !important;
-    backdrop-filter: blur(var(--personal-os-glass-blur, 28px)) saturate(180%) !important;
-    -webkit-backdrop-filter: blur(var(--personal-os-glass-blur, 28px)) saturate(180%) !important;
+    backdrop-filter: blur(var(--personal-os-glass-blur, 18px)) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(var(--personal-os-glass-blur, 18px)) saturate(180%) !important;
     box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35) !important;
     padding: 14px 10px !important;
 }
@@ -308,8 +308,8 @@ div, span, p, a, h1, h2, h3, h4, h5, h6 {
     overflow: hidden !important;
     background: rgba(16, 16, 22, 0.55) !important;
     border: 1px solid rgba(255, 255, 255, 0.08) !important;
-    backdrop-filter: blur(var(--personal-os-glass-blur, 28px)) saturate(180%) !important;
-    -webkit-backdrop-filter: blur(var(--personal-os-glass-blur, 28px)) saturate(180%) !important;
+    backdrop-filter: blur(var(--personal-os-glass-blur, 18px)) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(var(--personal-os-glass-blur, 18px)) saturate(180%) !important;
     box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35) !important;
 }
 
@@ -450,8 +450,8 @@ div, span, p, a, h1, h2, h3, h4, h5, h6 {
     border-radius: 18px !important;
     background: rgba(22, 22, 28, 0.72) !important;
     border: 1px solid rgba(255, 255, 255, 0.09) !important;
-    backdrop-filter: blur(var(--personal-os-glass-blur, 28px)) saturate(180%) !important;
-    -webkit-backdrop-filter: blur(var(--personal-os-glass-blur, 28px)) saturate(180%) !important;
+    backdrop-filter: blur(var(--personal-os-glass-blur, 18px)) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(var(--personal-os-glass-blur, 18px)) saturate(180%) !important;
     box-shadow: 0 18px 45px rgba(0, 0, 0, 0.45) !important;
     z-index: 9999 !important;
     padding: 0 16px 0 10px !important;
@@ -924,8 +924,8 @@ button.fs-player-button-module-main svg {
     background: rgba(14, 15, 21, 0.92) !important;
     border: 1px solid rgba(255, 255, 255, 0.12) !important;
     border-top: 1px solid rgba(255, 255, 255, 0.28) !important;
-    backdrop-filter: blur(40px) saturate(200%) !important;
-    -webkit-backdrop-filter: blur(40px) saturate(200%) !important;
+    backdrop-filter: blur(22px) saturate(165%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(165%) !important;
     box-shadow: 0 32px 80px rgba(0, 0, 0, 0.75), inset 0 1px 1px rgba(255, 255, 255, 0.15) !important;
     z-index: 100001 !important;
     padding: 20px 22px !important;
@@ -1322,8 +1322,8 @@ button.fs-player-button-module-main svg {
     border: 1px solid rgba(255, 255, 255, 0.12) !important;
     border-top: 1px solid rgba(255, 255, 255, 0.25) !important;
     border-radius: 20px !important;
-    backdrop-filter: blur(36px) saturate(190%) !important;
-    -webkit-backdrop-filter: blur(36px) saturate(190%) !important;
+    backdrop-filter: blur(20px) saturate(165%) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(165%) !important;
     box-shadow: 0 30px 80px rgba(0, 0, 0, 0.65), inset 0 1px 1px rgba(255, 255, 255, 0.18) !important;
     color: #F8FAFC !important;
     overflow: hidden !important;
@@ -1457,8 +1457,8 @@ button.fs-player-button-module-main svg {
     background: rgba(28, 28, 34, 0.85) !important;
     border: 1px solid rgba(255, 255, 255, 0.09) !important;
     border-radius: 14px !important;
-    backdrop-filter: blur(30px) saturate(180%) !important;
-    -webkit-backdrop-filter: blur(30px) saturate(180%) !important;
+    backdrop-filter: blur(18px) saturate(160%) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
     box-shadow: 0 20px 48px rgba(0, 0, 0, 0.50), 0 2px 8px rgba(0, 0, 0, 0.25) !important;
     padding: 6px !important;
 }
@@ -1596,8 +1596,8 @@ button.fs-player-button-module-main svg {
     background: linear-gradient(135deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0.02) 100%), rgba(10, 10, 16, 0.35) !important;
     border: 1px solid rgba(255, 255, 255, 0.20) !important;
     border-top: 1px solid rgba(255, 255, 255, 0.42) !important;
-    backdrop-filter: blur(var(--personal-os-glass-blur, 28px)) saturate(200%) !important;
-    -webkit-backdrop-filter: blur(var(--personal-os-glass-blur, 28px)) saturate(200%) !important;
+    backdrop-filter: blur(var(--personal-os-glass-blur, 18px)) saturate(200%) !important;
+    -webkit-backdrop-filter: blur(var(--personal-os-glass-blur, 18px)) saturate(200%) !important;
     box-shadow: 0 30px 80px rgba(0, 0, 0, 0.60), inset 0 1px 2px rgba(255, 255, 255, 0.40) !important;
     max-height: 65vh !important;
     max-width: 65vh !important;
@@ -1664,8 +1664,8 @@ body.feishin-tp-open #feishin-alphabet-hud,
     background: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.02) 100%), rgba(10, 10, 16, 0.38) !important;
     border: 1px solid rgba(255, 255, 255, 0.18) !important;
     border-top: 1px solid rgba(255, 255, 255, 0.38) !important;
-    backdrop-filter: blur(var(--personal-os-glass-blur, 28px)) saturate(200%) !important;
-    -webkit-backdrop-filter: blur(var(--personal-os-glass-blur, 28px)) saturate(200%) !important;
+    backdrop-filter: blur(var(--personal-os-glass-blur, 18px)) saturate(200%) !important;
+    -webkit-backdrop-filter: blur(var(--personal-os-glass-blur, 18px)) saturate(200%) !important;
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.30) !important;
     margin: 0 !important;
     overflow: hidden !important;
@@ -1993,8 +1993,8 @@ body.feishin-tp-open #feishin-alphabet-hud,
     max-width: 720px !important;
     max-height: 90vh !important;
     background: rgba(20, 16, 38, 0.48) !important;
-    backdrop-filter: blur(32px) saturate(210%) contrast(110%) !important;
-    -webkit-backdrop-filter: blur(32px) saturate(210%) contrast(110%) !important;
+    backdrop-filter: blur(20px) saturate(165%) contrast(105%) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(165%) contrast(105%) !important;
     border: 1px solid rgba(255, 255, 255, 0.22) !important;
     border-top: 1px solid rgba(255, 255, 255, 0.45) !important;
     border-radius: 24px !important;
@@ -2916,8 +2916,8 @@ body.feishin-tp-open #feishin-alphabet-hud,
     background: rgba(20, 20, 28, 0.95) !important;
     border: 1px solid rgba(255, 255, 255, 0.15) !important;
     border-top: 1px solid rgba(255, 255, 255, 0.35) !important;
-    backdrop-filter: blur(28px) saturate(200%) !important;
-    -webkit-backdrop-filter: blur(28px) saturate(200%) !important;
+    backdrop-filter: blur(18px) saturate(165%) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(165%) !important;
     box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6) !important;
     padding: 6px 0 !important;
 }
@@ -2936,8 +2936,8 @@ body.feishin-tp-open #feishin-alphabet-hud,
     background: rgba(20, 20, 28, 0.88) !important;
     border: 1px solid rgba(167, 139, 250, 0.45) !important;
     border-top: 1px solid rgba(255, 255, 255, 0.4) !important;
-    backdrop-filter: blur(28px) saturate(200%) !important;
-    -webkit-backdrop-filter: blur(28px) saturate(200%) !important;
+    backdrop-filter: blur(18px) saturate(165%) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(165%) !important;
     box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5), 0 0 20px rgba(139, 92, 246, 0.25) !important;
     border-radius: 12px !important;
     padding: 10px 18px !important;
@@ -2999,8 +2999,8 @@ body.feishin-tp-open #feishin-alphabet-hud,
     width: 90% !important;
     max-width: 420px !important;
     background: rgba(20, 20, 28, 0.82) !important;
-    backdrop-filter: blur(40px) saturate(210%) !important;
-    -webkit-backdrop-filter: blur(40px) saturate(210%) !important;
+    backdrop-filter: blur(22px) saturate(165%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(165%) !important;
     border: 1px solid rgba(255, 255, 255, 0.14) !important;
     border-top: 1px solid rgba(255, 255, 255, 0.28) !important;
     border-radius: 22px !important;
@@ -3262,8 +3262,8 @@ body.feishin-tp-open #feishin-alphabet-hud,
     min-width: 240px !important;
     max-width: 320px !important;
     background: rgba(18, 14, 32, 0.82) !important;
-    backdrop-filter: blur(28px) saturate(200%) !important;
-    -webkit-backdrop-filter: blur(28px) saturate(200%) !important;
+    backdrop-filter: blur(18px) saturate(165%) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(165%) !important;
     border: 1px solid rgba(255, 255, 255, 0.18) !important;
     border-radius: 20px !important;
     box-shadow: 0 16px 48px rgba(0, 0, 0, 0.65), 0 0 24px rgba(168, 85, 247, 0.3) !important;
@@ -3366,6 +3366,9 @@ body.feishin-tp-open #feishin-alphabet-hud,
     min-width: 16rem !important;
     box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.12) !important;
     border-radius: 18px !important;
-    backdrop-filter: blur(28px) saturate(190%) !important;
-    -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
+    backdrop-filter: blur(18px) saturate(165%) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(165%) !important;
 }
+
+/* GPU Perf Containment */
+.bg-slideshow, #bg-webgl-container { contain: strict; will-change: auto; }

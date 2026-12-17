@@ -1201,21 +1201,53 @@
       });
     }
 
-    // Play Section Button
-    container.querySelectorAll('.ra-section-play-btn').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        if (window.AndroidBridge?.vibrate) window.AndroidBridge.vibrate(15);
-        const groupKey = btn.getAttribute('data-group-key');
-        if (groupKey) playGroup(groupKey);
-      });
-    });
-
-    // Track Rows Single-Tap Playback & Long-Press / ContextMenu Dialog
-    container.querySelectorAll('.ra-tracklist-row').forEach(row => {
+    // Event Delegation no container: evita 5.300+ addEventListener em 1.796 faixas
+    if (container.dataset.raDelegated !== 'true') {
+      container.dataset.raDelegated = 'true';
       let preventNextClick = false;
 
-      const triggerContextMenu = (clientX, clientY, sourceEvt) => {
+      container.addEventListener('click', (e) => {
+        const sectionBtn = e.target.closest('.ra-section-play-btn');
+        if (sectionBtn) {
+          e.stopPropagation();
+          if (window.AndroidBridge?.vibrate) window.AndroidBridge.vibrate(15);
+          const groupKey = sectionBtn.getAttribute('data-group-key');
+          if (groupKey) playGroup(groupKey);
+          return;
+        }
+
+        const row = e.target.closest('.ra-tracklist-row');
+        if (!row) return;
+
+        if (preventNextClick) {
+          preventNextClick = false;
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
+
+        if (!e.target.closest('.ra-row-play-btn') && e.target.closest('#ra-search-clear, .ra-section-play-btn, .fs-track-tag-badge, .fs-multiselect-indicator')) {
+          return;
+        }
+        if (e.target.closest('.ra-row-play-btn')) e.stopPropagation();
+
+        const id = row.getAttribute('data-id');
+        const song = cachedSongs.find(s => s.id === id);
+        if (song) {
+          if (window.TagsEngine?.isMultiSelectActive) {
+            window.TagsEngine.toggleSongSelection(song);
+            return;
+          }
+          if (window.AndroidBridge?.vibrate) window.AndroidBridge.vibrate(12);
+          playTrack(song, getDisplayedSongs());
+        }
+      });
+
+      container.addEventListener('contextmenu', (e) => {
+        const row = e.target.closest('.ra-tracklist-row');
+        if (!row) return;
+        e.preventDefault();
+        e.stopPropagation();
         preventNextClick = true;
         setTimeout(() => { preventNextClick = false; }, 600);
 
@@ -1228,47 +1260,14 @@
         const id = row.getAttribute('data-id') || row.getAttribute('data-song-id');
         const song = cachedSongs.find(s => s.id === id);
         if (song) {
-          openTrackContextMenu(song, { clientX, clientY, preventDefault: () => sourceEvt?.preventDefault?.() }, row);
+          openTrackContextMenu(song, {
+            clientX: e.clientX || (window.innerWidth / 2),
+            clientY: e.clientY || (window.innerHeight / 2),
+            preventDefault: () => e.preventDefault()
+          }, row);
         }
-      };
-
-      // Evento de contextmenu — despachado exclusivamente pelo feishin-mobile-enhancer no Android ou clique direito no Desktop
-      row.addEventListener('contextmenu', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        triggerContextMenu(e.clientX || (window.innerWidth / 2), e.clientY || (window.innerHeight / 2), e);
       });
-
-      // 3. Toque rápido para tocar a faixa
-      const handlePlay = (e) => {
-        if (preventNextClick) {
-          preventNextClick = false;
-          e.preventDefault();
-          e.stopPropagation();
-          return;
-        }
-        if (e.target.closest('#ra-search-clear, .ra-section-play-btn, .fs-track-tag-badge, .fs-multiselect-indicator')) return;
-        const id = row.getAttribute('data-id');
-        const song = cachedSongs.find(s => s.id === id);
-        if (song) {
-          if (window.TagsEngine?.isMultiSelectActive) {
-            window.TagsEngine.toggleSongSelection(song);
-            return;
-          }
-          if (window.AndroidBridge?.vibrate) window.AndroidBridge.vibrate(12);
-          playTrack(song, getDisplayedSongs());
-        }
-      };
-
-      // Single click for instant touch/tap play
-      row.addEventListener('click', handlePlay);
-
-      // Dedicated play button handler
-      row.querySelector('.ra-row-play-btn')?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        handlePlay(e);
-      });
-    });
+    }
 
     // Vincular controle dinâmico da barra de ferramentas na rolagem
     bindScrollHandler(container);
@@ -1632,8 +1631,9 @@
   window.addEventListener('popstate', scheduleMount);
   window.addEventListener('feishin:routechange', scheduleMount);
 
-  // Guard periódico para assegurar injeção do item na sidebar quando React montar/reconciliar
+  // Guard periódico leve para assegurar injeção do item na sidebar quando React reconciliar
   setInterval(() => {
+    if (document.hidden) return;
     ensureSidebarRecentlyAddedItem();
     const hash = window.location.hash || '';
     const view = document.getElementById('feishin-recently-added-view');
@@ -1642,7 +1642,7 @@
     } else if (!hash.includes('recently-added') && view && view.style.display !== 'none') {
       scheduleMount();
     }
-  }, 300);
+  }, 1500);
 
   // Window resize handler to switch smoothly between desktop table and mobile list
   let lastResizeWidth = window.innerWidth;

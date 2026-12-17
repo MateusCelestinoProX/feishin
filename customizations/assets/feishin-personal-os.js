@@ -295,7 +295,7 @@ if (typeof window !== 'undefined') {
   let isRotative = localStorage.getItem('feishin_shader_rotative') === 'true';
   let rotativeSeconds = parseInt(localStorage.getItem('feishin_shader_rotative_sec') || '25', 10);
   let isEcoMode = localStorage.getItem('feishin_shader_eco') === 'true';
-  let glassBlur = parseInt(localStorage.getItem('personal_os_glass_blur') || '28', 10);
+  let glassBlur = parseInt(localStorage.getItem('personal_os_glass_blur') || '18', 10);
   let shaderDim = parseInt(localStorage.getItem('personal_os_shader_dim') || '25', 10);
   let rotativeTimer = null;
   let currentBgIndex = 0;
@@ -1278,12 +1278,20 @@ if (typeof window !== 'undefined') {
 
     ensureSidebarItem();
 
-    // Reconnect whenever React reconciles/updates DOM
+    // Reconnect whenever React reconciles/updates DOM (debounced para evitar reflow no scroll)
     if (!window.__PERSONAL_OS_SIDEBAR_OBSERVER__) {
-      window.__PERSONAL_OS_SIDEBAR_OBSERVER__ = new MutationObserver(() => {
-        ensureSidebarItem();
-      });
-      window.__PERSONAL_OS_SIDEBAR_OBSERVER__.observe(document.body, { childList: true, subtree: true });
+      let sidebarSyncTimer = null;
+      const scheduleSidebarSync = () => {
+        if (sidebarSyncTimer) return;
+        sidebarSyncTimer = setTimeout(() => {
+          sidebarSyncTimer = null;
+          ensureSidebarItem();
+        }, 120);
+      };
+      window.__PERSONAL_OS_SIDEBAR_OBSERVER__ = new MutationObserver(scheduleSidebarSync);
+      const rootEl = document.getElementById('root') || document.body;
+      window.__PERSONAL_OS_SIDEBAR_OBSERVER__.observe(rootEl, { childList: true, subtree: true });
+      window.addEventListener('hashchange', scheduleSidebarSync, { passive: true });
     }
 
     backdrop.addEventListener('click', (e) => {
@@ -1533,6 +1541,7 @@ if (typeof window !== 'undefined') {
     }, 500);
 
     if (!isMobile) {
+      let coverDebounceTimer = null;
       const enforcePlayerCoverArt = () => {
         const sidebarImg = document.querySelector('.fs-sidebar-module-image-container');
         if (sidebarImg) {
@@ -1540,8 +1549,14 @@ if (typeof window !== 'undefined') {
           if (btn) btn.click();
         }
       };
-      const coverObserver = new MutationObserver(enforcePlayerCoverArt);
-      coverObserver.observe(document.body, { childList: true, subtree: true });
+      const coverObserver = new MutationObserver(() => {
+        if (coverDebounceTimer) return;
+        coverDebounceTimer = setTimeout(() => {
+          coverDebounceTimer = null;
+          enforcePlayerCoverArt();
+        }, 200);
+      });
+      coverObserver.observe(document.getElementById('root') || document.body, { childList: true, subtree: true });
       enforcePlayerCoverArt();
     }
 
@@ -1765,10 +1780,15 @@ if (typeof window !== 'undefined') {
       }
     };
 
+    let fsCheckTimer = null;
     const fsObserver = new MutationObserver(() => {
-      checkFullScreenPlayer();
+      if (fsCheckTimer) return;
+      fsCheckTimer = setTimeout(() => {
+        fsCheckTimer = null;
+        checkFullScreenPlayer();
+      }, 150);
     });
-    fsObserver.observe(document.body, { childList: true, subtree: true });
+    fsObserver.observe(document.getElementById('root') || document.body, { childList: true, subtree: true });
 
     // 3. Garantir natureza Real Full Screen nativa ao carregar no macOS
     setTimeout(() => {
