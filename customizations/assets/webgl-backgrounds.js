@@ -9660,7 +9660,7 @@ function initLiquidChrome(container, opts = {}) {
     interactive = true
   } = opts;
 
-  const renderer = new Renderer({ antialias: true, alpha: true, dpr: getOptimizedDPR() });
+  const renderer = new Renderer({ antialias: false, alpha: true, dpr: getOptimizedDPR(), powerPreference: 'low-power' });
   const gl = renderer.gl;
   gl.clearColor(0, 0, 0, 0);
 
